@@ -2,15 +2,18 @@
 <html lang="th">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://drive.google.com https://*.googleusercontent.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<script>if(window.top!==window.self){try{window.top.location=window.self.location}catch(e){document.documentElement.style.display="none"}}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>3D-iFM Mobile · Summer LaSalle</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="lib/three-r128.min.js" integrity="sha384-CI3ELBVUz9XQO+97x6nwMDPosPR5XvsxW2ua7N1Xeygeh1IxtgqtCkGfQY9WWdHu"></script>
+<script src="lib/xlsx-0.18.5.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw"></script>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="lib/pdf-3.11.174.min.js" integrity="sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e"></script>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#f2f2f3">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -1178,7 +1181,7 @@ function screenLogin(){const on=authOnline(),c=gasCfg(),L=LGM;
       +'<div class="field"><label for="rm-role">'+tx('บทบาทที่ขอ','Requested role')+'</label><select class="input" id="rm-role">'+RL_SIGNUP.map(r=>'<option value="'+r+'"'+(r==='tech'?' selected':'')+'>'+esc(roleTx(r))+'</option>').join('')+'</select></div>'
       +f('rm-note',tx('หมายเหตุถึงผู้อนุมัติ','Note to approver'),'','',tx('เช่น ทีมช่างกะเช้า','e.g. morning shift'))
       +'<button type="submit" class="btn btn-primary btn-block" id="rm-go">✅ '+tx('ลงทะเบียน (รออนุมัติ)','Register (needs approval)')+'</button></form>')
-  +'<div class="row" style="justify-content:space-between;font-size:13px;color:var(--color-neutral-700);border-top:1px solid var(--color-divider);padding-top:10px"><span>'+(on?'☁ Google Sheets':tx('🧪 โหมดสาธิต — ข้อมูลในเครื่องนี้','🧪 Demo mode — data on this device'))+'</span><button class="btn btn-sm" onclick="LGM.srv=!LGM.srv;render()">⚙ '+tx('เซิร์ฟเวอร์','Server')+'</button></div>'
+  +'<div class="row" style="justify-content:space-between;font-size:13px;color:var(--color-neutral-700);border-top:1px solid var(--color-divider);padding-top:10px"><span>'+(on?'☁ Google Sheets':tx('🧪 โหมดสาธิต — ข้อมูลในเครื่องนี้','🧪 Demo mode — data on this device'))+'</span>'+(IFM_GAS_URL?'':'<button class="btn btn-sm" onclick="LGM.srv=!LGM.srv;render()">⚙ '+tx('เซิร์ฟเวอร์','Server')+'</button>')+'</div>'
   +(L.srv?'<div class="blueprint pad" style="display:flex;flex-direction:column;gap:8px">'+f('li-url','Web App URL','url','','https://script.google.com/macros/s/…/exec',' value="'+esc(c.url)+'"')+'<div class="row"><button class="btn btn-primary btn-sm" onclick="lgSrvSaveM(this)">'+tx('บันทึก + ทดสอบ','Save + test')+'</button>'+(on?'<button class="btn btn-sm" onclick="lgSrvDemoM()">'+tx('ใช้โหมดสาธิต','Use demo mode')+'</button>':'')+'</div><div style="font-size:12.5px;color:var(--color-neutral-700)">'+tx('หรือเปิดลิงก์ที่ผู้ดูแลส่งให้ (…?srv=URL) ระบบจะเชื่อมให้อัตโนมัติ','Or open the link from your admin (…?srv=URL)')+'</div></div>':'')
   +(on?'':'<div class="note" style="text-align:center">'+tx('ทดลองใช้','Try it')+': <b>admin</b> / <b>ifm2026</b> · '+tx('บทบาทอื่น','other roles')+': <b>fm</b> · <b>tech</b> · <b>owner</b></div>')
   +'<div style="display:flex;justify-content:center">'+segLang()+'</div>'
@@ -1906,7 +1909,7 @@ async function bcsPlanUpload(inp){const file=inp.files[0];inp.value='';if(!file)
   if(!fid){tst(bT('เลือกชั้นก่อน','Pick a floor first'));return}
   try{tst(bT('⏳ กำลังประมวลผล floor plan…','⏳ Processing floor plan…'));const MAXW=1600,cv=document.createElement('canvas'),ctx=cv.getContext('2d');
     if(/pdf/i.test(file.type)||/\.pdf$/i.test(file.name)){if(!window.pdfjsLib){tst(bT('⚠ PDF.js ยังโหลดไม่เสร็จ','⚠ PDF.js not loaded'));return}
-      pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      pdfjsLib.GlobalWorkerOptions.workerSrc='lib/pdf-3.11.174.worker.min.js';
       const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise,page=await pdf.getPage(1),v0=page.getViewport({scale:1}),vp=page.getViewport({scale:MAXW/v0.width});
       cv.width=Math.round(vp.width);cv.height=Math.round(vp.height);ctx.fillStyle='#fff';ctx.fillRect(0,0,cv.width,cv.height);await page.render({canvasContext:ctx,viewport:vp}).promise}
     else{const url=URL.createObjectURL(file),img=new Image();await new Promise((ok,ng)=>{img.onload=ok;img.onerror=ng;img.src=url});const sc=Math.min(1,MAXW/img.naturalWidth);
@@ -2385,7 +2388,7 @@ async function authSignup(d,password){return api('signup',{user:d,password})}
 async function authForgot(who){return api('forgot',{who:String(who||'').trim()})}
 async function authReset(who,code,password){return api('reset',{who:String(who||'').trim(),code:String(code||'').trim(),password})}
 async function authRefresh(){if(!me())return;try{const j=await api('me');const s=sess();if(!s)return;s.user=j.user;s.sites=j.sites||[];LS.set(SKEY,s);LS.set('psd_ifm_m_user',{name:j.user.name||j.user.username,role:j.user.role,username:j.user.username});if(authApply())AUTH.host.reload&&AUTH.host.reload();else AUTH.host.after&&AUTH.host.after()}catch(e){if(e.auth)authExpired(e.message)}}
-function authLogout(msg){try{localStorage.removeItem(SKEY);localStorage.removeItem('psd_ifm_m_user')}catch(e){}AUTH.host.loggedOut&&AUTH.host.loggedOut(msg||'')}
+function authLogout(msg){try{const t=sessTok();if(t&&!msg)fetch(gasCfg().url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'logout',token:t})}).catch(()=>{})}catch(e){}try{localStorage.removeItem(SKEY);localStorage.removeItem('psd_ifm_m_user')}catch(e){}AUTH.host.loggedOut&&AUTH.host.loggedOut(msg||'')}
 function authExpired(msg){if(!sess())return;authLogout(msg||_t('เซสชันหมดอายุ — กรุณาเข้าสู่ระบบใหม่','Session expired — please sign in again'))}
 function authServerSet(url){url=String(url||'').trim();const c=gasCfg();c.url=url;LS.set('psd_ifm_gas',c);try{localStorage.removeItem(SKEY)}catch(e){}}
 async function authServerTest(url){const res=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'ping'})});const j=await res.json();if(!j.ok)throw new Error(j.error||'ping failed');if(!j.auth)throw new Error(_t('Apps Script เป็นเวอร์ชันเก่า — วางโค้ด Code.gs ใหม่แล้ว Deploy เป็น New version','Old Apps Script — paste the new Code.gs and deploy a new version'));return j}
@@ -3463,7 +3466,7 @@ const WP_POS=[['tech_eng','ช่างซ่อมบำรุง (M&E)','M&E t
 const WP_POS_ROLE={tech_eng:'tech',tech_fac:'tech',hk:'tech',sec:'tech',gdn:'tech',lin:'tech',pest:'tech',sup:'sup',fm:'fm',tenant:'requester',client:'client'};
 const OTS={step:1,email:'',demo:'',remember:true,reg:{name:'',phone:'',email:'',position:'tech_eng',sites:['SLS'],services:['eng'],note:''},rstep:1,bl:null};
 const wpEmailOk=e=>new RegExp('^[^\\s@]+@'+WP_DOMAIN.replace(/\./g,'\\.')+'$','i').test(String(e||'').trim());
-async function wpBldgPublic(){if(OTS.bl)return OTS.bl;try{const j=await api('bldgPublic');OTS.bl=(j.buildings||[]).filter(b=>b.business==='workplace'||!b.business)}catch(e){OTS.bl=wpReg()}return OTS.bl}
+async function wpBldgPublic(){if(OTS.bl)return OTS.bl;try{if(authOnline()&&!me())throw 0;const j=await api('bldgPublic');OTS.bl=(j.buildings||[]).filter(b=>b.business==='workplace'||!b.business)}catch(e){OTS.bl=wpReg()}return OTS.bl}
 /* demo-mode (no server) implementation of the new actions */
 function wpDemoUsers(){const L=lUsers();let ch=false;[['sls.admin','Admin Summer LaSalle','admin@'+WP_DOMAIN,'admin','*','*'],['sls.fm','FM Summer LaSalle','fm@'+WP_DOMAIN,'fm','workplace:SLS','*'],['sls.tech','ช่างสมชาย (M&E)','tech@'+WP_DOMAIN,'tech','workplace:SLS','eng,fac'],['sls.hk','แม่บ้านมาลี','hk@'+WP_DOMAIN,'tech','workplace:SLS','hk'],['sls.sec','รปภ.วิชัย','security@'+WP_DOMAIN,'tech','workplace:SLS','sec'],['sls.gdn','คนสวนประเสริฐ','garden@'+WP_DOMAIN,'tech','workplace:SLS','gdn']].forEach(x=>{if(L.some(u=>u.username===x[0]||normU(u.email)===x[2]))return;const salt=rid();L.push({username:x[0],name:x[1],email:x[2],phone:'',role:x[3],access:x[4],services:x[5],status:'active',salt,hash:pwHash(rid(),salt),created:new Date().toISOString(),approvedBy:'demo',lastLogin:'',note:''});ch=true});if(ch)LS.set(LUKEY,L);return L}
 function wpLocal(action,q){const L=wpDemoUsers(),put=()=>LS.set(LUKEY,L),byMail=e=>L.find(u=>normU(u.email)===normU(e));AUTH.otp=AUTH.otp||{};
@@ -3492,7 +3495,7 @@ authRefresh=async function(){if(!me())return;try{const j=await api('me');const s
 async function otpSend(purpose){const email=normU(purpose==='signup'?OTS.reg.email:OTS.email);
   if(!wpEmailOk(email))throw new Error(_t('กรุณาใช้อีเมล @','Use your @')+WP_DOMAIN+_t(' เท่านั้น',' e-mail'));
   const j=await api('otpReq',{email,purpose});OTS.demo=j.demoCode||'';return j}
-async function otpLogin(code){const j=await api('otpVerify',{email:normU(OTS.email),code:String(code||'').trim(),remember:OTS.remember,client:AUTH.host.client||''});authStore(j);authApply();LS.set('psd_ifm_last_email',normU(OTS.email));return j}
+async function otpLogin(code){const j=await api('otpVerify',{email:normU(OTS.email),code:String(code||'').trim(),device:'mobile',client:AUTH.host.client||''});authStore(j);authApply();LS.set('psd_ifm_last_email',normU(OTS.email));return j}
 async function otpRequestAccess(code){const R=OTS.reg;return api('otpSignup',{email:normU(R.email),code:String(code||'').trim(),user:{name:R.name,phone:R.phone,email:normU(R.email),position:R.position,sites:R.sites.join(','),services:R.services.length===Object.keys(SVC).length?'*':R.services.join(','),note:R.note}})}
 function otpPos(p){OTS.reg.position=p;const x=WP_POS.find(z=>z[0]===p);OTS.reg.services=x&&x[3]==='*'?Object.keys(SVC):x&&x[3]?[x[3]]:[]}
 function otpRegSync(){const g=id=>{const e=document.getElementById(id);return e?e.value.trim():null};const R=OTS.reg;['name','phone','email','note'].forEach(k=>{const v=g('ot-r-'+k);if(v!=null)R[k]=v})}
@@ -3507,7 +3510,7 @@ function otpFormHTML(H){const R=OTS.reg,BL=OTS.bl||wpReg(),pos=WP_POS.find(p=>p[
       <button type="submit" class="${H.btn}" id="ot-go">📧 ${_t('ส่งรหัส 6 หลัก','Send 6-digit code')}</button>
       ${authOnline()?'':`<div class="${H.hint}">🧪 ${_t('ทดลอง','Try')}: <code>admin@${WP_DOMAIN}</code> · <code>tech@${WP_DOMAIN}</code> · <code>hk@${WP_DOMAIN}</code> · <code>security@${WP_DOMAIN}</code></div>`}</form>`;
     return`<form class="${H.form}" onsubmit="event.preventDefault();otpGo2(this)"><div class="wp-otp-hd">🔢 ${_t('กรอกรหัสจากอีเมล','Enter the code')}<small>${_t('ส่งไปที่ ','Sent to ')}<b>${esc(OTS.email)}</b> · ${_t('ใช้ได้ 10 นาที','valid 10 min')}</small></div>${demo}${codeIn}
-      <label class="wp-chk"><input type="checkbox" ${OTS.remember?'checked':''} onchange="OTS.remember=this.checked"> ${_t('จำเครื่องนี้ — ไม่ต้องเข้าสู่ระบบใหม่ (1 ปี)','Remember this device (1 year)')}</label>
+      ${authOnline()?`<div class="${H.hint}" style="margin:0">📱 ${_t('ช่าง / หัวหน้างาน: อยู่ในระบบได้ 1 กะ (12 ชม.) · Admin / FM: ไม่ใช้งาน 30 นาทีต้องเข้าใหม่','Field staff: 12-hour shift session · Admin / FM: 30-min idle timeout')}</div>`:`<label class="wp-chk"><input type="checkbox" ${OTS.remember?'checked':''} onchange="OTS.remember=this.checked"> ${_t('จำเครื่องนี้ (โหมดสาธิต)','Remember this device (demo)')}</label>`}
       <button type="submit" class="${H.btn}" id="ot-go">✅ ${_t('เข้าสู่ระบบ','Sign in')}</button>
       <div style="display:flex;justify-content:space-between"><button type="button" class="${H.link}" onclick="OTS.step=1;OTS.demo='';${H.rer}">← ${_t('เปลี่ยนอีเมล','Change e-mail')}</button><button type="button" class="${H.link}" onclick="otpResend(this,'login')">↻ ${_t('ส่งรหัสอีกครั้ง','Resend code')}</button></div></form>`}
   // request access
@@ -3567,7 +3570,7 @@ if(IS_MOB&&typeof screenLogin==='function'){
 const XL={rows:null,mode:'merge'};
 const xlEnts=()=>Object.keys(SCH).filter(k=>Array.isArray(SCH[k].fields)&&Array.isArray(D[k]));
 const xlLab=f=>typeof f.l==='function'?f.l():f.l;
-function xlNeed(){if(window.XLSX)return true;toast(_t('⏳ กำลังโหลดตัวอ่าน Excel… ลองอีกครั้งใน 2 วินาที','Loading Excel library…'));const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';document.head.appendChild(s);return false}
+function xlNeed(){if(window.XLSX)return true;toast(_t('⏳ กำลังโหลดตัวอ่าน Excel… ลองอีกครั้งใน 2 วินาที','Loading Excel library…'));const s=document.createElement('script');s.src='lib/xlsx-0.18.5.full.min.js';s.integrity='sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw';document.head.appendChild(s);return false}
 function xlDownload(withData){if(!xlNeed())return;const wb=XLSX.utils.book_new();
   const rd=[['PSD_eNGINNo 3D-iFM — '+_t('แม่แบบฐานข้อมูล (Excel)','Database template')],[P().en+' · '+D.site+(gasSite()?' · '+gasSite():'')+' · '+todayS],[''],
     [_t('วิธีใช้','How to use')],[_t('1. แต่ละชีต = 1 ตาราง (ชื่อชีตห้ามแก้) · แถวที่ 1 = รหัสคอลัมน์ (ห้ามแก้) · แถวที่ 2 = คำอธิบายภาษาไทย (ขึ้นต้นด้วย #)','1. One sheet per table; row 1 = keys, row 2 = labels (#)')],
@@ -3608,7 +3611,7 @@ function xlCardHTML(){return`<div class="wp-guide"><b>📊 Excel Database — ${
 
 /* ───────── 5b. V2.11 Invite-only: ใช้ได้เฉพาะอีเมลที่ Admin เพิ่มไว้ ───────── */
 OTS.flags={signup:false,adminPw:true};
-async function wpAuthFlags(){if(!authOnline())return OTS.flags;try{const j=await api('bldgPublic');OTS.flags={signup:!!j.signup,adminPw:j.adminPw!==false}}catch(e){}return OTS.flags}
+async function wpAuthFlags(){if(authOnline())OTS.flags={signup:false,adminPw:false};return OTS.flags}   /* V2.3: ออนไลน์ = อีเมล + OTP เท่านั้น (ไม่เรียก server ก่อนล็อกอิน) */
 const WP_INV_NOTE=()=>_t('🔒 ใช้ได้เฉพาะอีเมลที่ Admin เพิ่มสิทธิ์ไว้แล้ว · ยังไม่มีสิทธิ์ → ติดต่อ Admin / FM ของอาคาร','🔒 Only e-mails added by an admin can sign in · no access yet → contact your admin / FM');
 /* login form: allow-list note */
 {const _f0=otpFormHTML;otpFormHTML=function(H){let s=_f0(H);if(H.tab==='otp'&&OTS.step===1&&!OTS.flags.signup)s=s.replace(/<\/form>$/,`<div class="${H.hint}" style="margin-top:2px">${WP_INV_NOTE()}</div></form>`);return s}}
