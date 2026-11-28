@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>3D-iFM Mobile · WP_Summer LaSalle</title>
+<title>3D-iFM Mobile · Summer LaSalle</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -1250,7 +1250,7 @@ function screenMain(){
   if(ST.tab==='home')body=viewHome();else if(ST.tab==='svc')body=ST.svc?viewModule(ST.svc):viewServices();else if(ST.tab==='bldg')body=viewBuilding();else if(ST.tab==='tasks')body=viewTasks();else body=viewSettings();
   return '<header class="topbar"><button class="avatar" onclick="goTab(\'set\')" aria-label="'+tx('โปรไฟล์','Profile')+'">'+esc(ini)+'</button>'
    +'<div class="brand">IFM MANAGEMENT<small style="text-transform:none">PSD · eNGINNo · V1.0</small></div>'
-   +'<a class="biz-chip" href="'+VRF_URL+'" target="_blank" rel="noopener noreferrer" style="text-decoration:none" title="3D-VRF SLS">🧊 VRF</a>'
+   +'<button class="biz-chip" onclick="openVRF(event)" title="3D-VRF SLS">🧊 VRF</button>'
    +'<button class="biz-chip" onclick="goTab(\'set\')">'+B.ic+' '+esc(tx(B.n,B.en))+'</button></header>'
    +'<main class="view-body">'+body+'</main>'
    +'<nav class="tabbar" aria-label="'+tx('เมนูหลัก','Main menu')+'">'+tabs.map(t=>t[0]==='new'
@@ -2208,8 +2208,12 @@ const SYNC={busy:false,pulling:false,t:null,status:'off',msg:'',last:null,again:
 const SYNC_CFG_KEYS=['_v','site','created','hist','svcOff','targetOv','modCfg','bldg','siteInfo'];
 const SYNC_ENTS=()=>Object.keys(SCH).filter(k=>Array.isArray(D[k]));
 /* ── ค่าคงที่ของระบบ (แก้ที่นี่ที่เดียว) ── */
-const IFM_GAS_URL='https://script.google.com/macros/s/AKfycbyPneBtbzqOq65ycdxK2Gqz8snvcKaz2WTvtSz3OQ6guSWuZ0RkHsbPjWT9lrhJ2J2G/exec';   // ← ใส่ Web App URL (…/exec) ของ Apps Script บัญชีบริษัท · ใส่แล้วผู้ใช้ไม่ต้องกรอก URL เอง และเปลี่ยนผ่านลิงก์ไม่ได้
+const IFM_GAS_URL='';   // ← ใส่ Web App URL (…/exec) ของ Apps Script บัญชีบริษัท · ใส่แล้วผู้ใช้ไม่ต้องกรอก URL เอง และเปลี่ยนผ่านลิงก์ไม่ได้
 const VRF_URL='https://psd-ienginno-tech.github.io/SLS-VRF-Plant-Management/';
+/* ปุ่ม 3D VRF: ขอบัตรผ่าน (60 วินาที ใช้ครั้งเดียว) → เปิด VRF แท็บใหม่โดยไม่ต้องขอ OTP ซ้ำ · ขอไม่ได้ = เปิดหน้า login ปกติ */
+async function openVRF(ev){if(ev&&ev.preventDefault)ev.preventDefault();const w=window.open('about:blank','_blank');let url=VRF_URL;
+  try{if(authOnline()&&me()){const j=await api('vrfTicket');if(j&&j.ticket)url=VRF_URL+'#sso='+encodeURIComponent(j.ticket)}}catch(e){console.warn('VRF SSO: '+e.message)}
+  if(w){try{w.opener=null}catch(e){}w.location.replace(url)}else location.href=url;return false}
 function gasCfg(){const c=Object.assign({url:'',key:'',auto:true},LS.get('psd_ifm_gas',{}));if(IFM_GAS_URL){c.url=IFM_GAS_URL;c.key=''}return c}
 function gasSite(){return LS.get('psd_ifm_site_'+BIZK,'')}
 function gasReady(){const c=gasCfg();return!!(c.url&&gasSite()&&(typeof DMODE!=='function'||DMODE()!=='sample')&&((typeof sessTok==='function'&&sessTok())||c.key))}
