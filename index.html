@@ -1879,7 +1879,7 @@ const SYNC={busy:false,pulling:false,t:null,status:'off',msg:'',last:null,again:
 const SYNC_CFG_KEYS=['_v','site','created','hist','svcOff','targetOv','modCfg','bldg','siteInfo'];
 const SYNC_ENTS=()=>Object.keys(SCH).filter(k=>Array.isArray(D[k]));
 /* ── ค่าคงที่ของระบบ (แก้ที่นี่ที่เดียว) ── */
-const IFM_GAS_URL='https://script.google.com/macros/s/AKfycbyPneBtbzqOq65ycdxK2Gqz8snvcKaz2WTvtSz3OQ6guSWuZ0RkHsbPjWT9lrhJ2J2G/exec';   // ← ใส่ Web App URL (…/exec) ของ Apps Script บัญชีบริษัท · ใส่แล้วผู้ใช้ไม่ต้องกรอก URL เอง และเปลี่ยนผ่านลิงก์ไม่ได้
+const IFM_GAS_URL='';   // ← ใส่ Web App URL (…/exec) ของ Apps Script บัญชีบริษัท · ใส่แล้วผู้ใช้ไม่ต้องกรอก URL เอง และเปลี่ยนผ่านลิงก์ไม่ได้
 const VRF_URL='https://psd-ienginno-tech.github.io/SLS-VRF-Plant-Management/';
 /* ปุ่ม 3D VRF: ขอบัตรผ่าน (60 วินาที ใช้ครั้งเดียว) → เปิด VRF แท็บใหม่โดยไม่ต้องขอ OTP ซ้ำ · ขอไม่ได้ = เปิดหน้า login ปกติ */
 async function openVRF(ev){if(ev&&ev.preventDefault)ev.preventDefault();const w=window.open('about:blank','_blank');let url=VRF_URL;
@@ -4182,6 +4182,170 @@ function wpFlTag(fid){const l=String(wpFlLabel(fid));return l==='S'||/^R(oof)?$/
 applyTheme();authBoot();load();buildChrome();renderUser();if(!me())showLogin();
 else setTimeout(()=>syncBoot(()=>{buildChrome();render()}),50);
 (function(){const h=(location.hash||'').slice(1);CUR=viewOk(h)?h:'front';render()})();
+</script>
+<script>/* ═══════════════ V2.4 · Security & Audit (Admin เท่านั้น · desktop) ═══════════════
+   ระบบตรวจจับภัยคุกคาม (IDS) · Lockdown · Audit log · Checklist C01–C21 ตรวจสด + ยืนยันรายข้อ
+   ข้อมูลทั้งหมดมาจาก server (secStatus / secEvents / audit / secPosture) — หน้าเว็บไม่มีสิทธิ์พิเศษใด ๆ */
+(function () {
+  const isAdm = () => authOnline() && !!me() && me().role === 'admin';
+  const ITEM = ['secaudit', '🛡', 'Security & Audit', 'GP-002-2026'];
+  const _bn = buildNav; buildNav = function () { const mg = (NAV.find(x => x[0] === 'Management') || NAV[NAV.length - 1])[2], i = mg.findIndex(x => x[0] === 'secaudit'); if (isAdm() && i < 0) mg.push(ITEM); if (!isAdm() && i >= 0) mg.splice(i, 1); return _bn.apply(this, arguments); };
+  if (typeof TITLES === 'object') TITLES.secaudit = 'Security & Audit';
+  const _vo = viewOk; viewOk = function (id) { return id === 'secaudit' ? isAdm() : _vo(id); };
+  const st = document.createElement('style');
+  st.textContent = `.sa-kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin:10px 0}.sa-k{background:var(--bg3);border:1px solid var(--border);border-top:3px solid var(--kc,var(--border2));border-radius:var(--radius);padding:10px 12px;min-width:0}.sa-k .l{font-size:11px;color:var(--text2)}.sa-k .v{font:700 26px var(--font-display);color:var(--kc,var(--text))}.sa-k .s{font-size:11px;color:var(--text3)}
+  .sa-g2{display:grid;grid-template-columns:2fr 1fr;gap:14px;margin:8px 0}.sa-g2b{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:10px 0}.sa-box{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:12px}.sa-ct{font-size:12px;font-weight:600;color:var(--text2);margin-bottom:6px}
+  .sa-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.sa-row .fc{flex:1;min-width:120px}.sa-tabs button{background:var(--bg3);border:1px solid var(--border);color:var(--text2);padding:5px 10px;border-radius:6px;cursor:pointer;font:inherit;font-size:12px}.sa-tabs button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .sa-b{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;white-space:nowrap;background:color-mix(in srgb,var(--bc) 16%,transparent);color:var(--bc);border:1px solid color-mix(in srgb,var(--bc) 40%,transparent)}
+  .sa-t{width:100%;border-collapse:collapse;font-size:12px}.sa-t th{text-align:left;color:var(--text2);font-weight:600;padding:7px 8px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--bg2)}.sa-t td{padding:7px 8px;border-bottom:1px solid var(--border);vertical-align:top}.sa-tw{max-height:420px;overflow:auto;border:1px solid var(--border);border-radius:var(--radius)}
+  .sa-m{font-family:var(--font-mono);font-size:11px}.sa-mu{color:var(--text3);font-size:11px}.sa-red{color:var(--red)}.sa-or{color:var(--orange)}.sa-card{margin-bottom:14px}.sa-top div{display:flex;justify-content:space-between;font-size:12px;padding:3px 0;border-bottom:1px dashed var(--border)}
+  @media(max-width:1100px){.sa-kpis{grid-template-columns:repeat(3,1fr)}.sa-g2,.sa-g2b{grid-template-columns:1fr}}`;
+  document.head.appendChild(st);
+
+  const SEV = { critical: ['วิกฤต', 'var(--red)'], high: ['สูง', 'var(--orange)'], medium: ['ปานกลาง', 'var(--yellow)'], low: ['ต่ำ', 'var(--text3)'], info: ['ข้อมูล', 'var(--text3)'] };
+  const LV = { normal: ['🟢 ปกติ', 'var(--green)'], elevated: ['🟡 เฝ้าระวัง', 'var(--yellow)'], high: ['🟠 สูง', 'var(--orange)'], critical: ['🔴 วิกฤต', 'var(--red)'] };
+  const RULES = [['auth.bruteforce', 'กรอก OTP ผิดรวม ≥10 ครั้ง/30 นาที', 'ล็อกอีเมล 30 นาที · แจ้งเจ้าของบัญชี · แจ้ง Admin'], ['otp.flood', 'ขอ OTP เกิน 3 ครั้ง/15 นาที', 'บล็อก 15 นาที · แจ้งเจ้าของอีเมล'], ['otp.globalflood', 'ขอ OTP ทั้งระบบ >150 ครั้ง/ชม.', 'หยุดส่งอีเมล 1 ชม.'], ['auth.enum', 'ขอ OTP ด้วยอีเมลไม่ได้รับเชิญ/นอกโดเมน ≥10 ครั้ง/ชม.', 'ตอบข้อความกลาง ไม่ส่งอีเมล'],
+    ['priv.denied', 'พยายามทำรายการเกินสิทธิ์', 'ปฏิเสธ'], ['priv.escalation', 'เกินสิทธิ์ 3 ครั้ง/10 นาที', 'ตัดทุก session ของผู้ใช้ · แจ้ง Admin'], ['inject.xss / inject.formula', 'ส่งโค้ด HTML/Script หรือสูตร Sheets อันตราย', 'ปฏิเสธ ไม่บันทึก (ข้อมูลชุดเดิมที่ซิงก์ซ้ำไม่นับใหม่)'], ['inject.repeat', 'ส่งข้อมูลอันตราย 3 แบบ/ชม.', 'ตัดทุก session ของผู้ใช้'],
+    ['iot.badkey', 'IoT Key ผิด ≥5 ครั้ง/10 นาที', 'ปฏิเสธ · แนะนำหมุน IoT Key'], ['api.noauth / api.scan', 'เรียก API ไม่มี token ≥20 / ≥100 ครั้ง/10 นาที', 'ปฏิเสธ · แจ้ง Admin'], ['api.probe', 'คำขอผิดรูปแบบ ≥10 ครั้ง/10 นาที', 'ปฏิเสธ'], ['login.newdevice', 'เข้าสู่ระบบจากเบราว์เซอร์/อุปกรณ์ใหม่', 'บันทึกไว้'], ['admin.*', 'Lockdown / ปลดล็อก / ให้สิทธิ์ Admin', 'บันทึก · แจ้ง Admin']];
+  /* Checklist C01–C21 (ข้อความเฉพาะ 3D-iFM) · [ข้อ, มาตรการ, สิ่งที่ทำ, สถานะเริ่มต้น] */
+  const CTRL = [
+    ['C01', 'ไม่มี secret ใน repo', 'TOKEN_SECRET · SSO_SECRET · IoT key อยู่ใน Script Properties · ไม่มี API Key แบบเก่า · Code.gs ไม่ขึ้น GitHub', 'done'],
+    ['C02', 'Repo สาธารณะไม่มีข้อมูลจริง', 'ใน repo มีแค่หน้าเว็บ + ผังอาคาร + ไลบรารี · ข้อมูลอาคาร/ผู้ใช้อยู่ใน Google Sheets ของบัญชีบริษัท', 'done'],
+    ['C03', 'บัญชีองค์กร + MFA', 'Apps Script / Sheet / Drive อยู่ในบัญชี @bhirajburi.co.th · repo อยู่ใน org PSD-iENGINNo-Tech', 'done'],
+    ['C04', 'ตรวจ token ที่ server ทุก action', 'ทุก action ต้องมี token ที่เซ็นด้วย HMAC ยกเว้น ping / otpReq / otpVerify / iot (IoT key)', 'done'],
+    ['C05', 'สิทธิ์ตามบทบาทที่ server', 'RBAC 6 บทบาท + สิทธิ์อาคาร (workplace:SLS) + Module บริการ · ตรวจที่ server ทุก push/pull', 'done'],
+    ['C06', 'OTP', 'อีเมล @bhirajburi.co.th เท่านั้น · 6 หลักสุ่มแบบเข้ารหัส · 10 นาที · ใช้ครั้งเดียว · ผิด 5 ครั้งยกเลิก · ผิดรวม 10 ครั้ง/30 นาทีล็อก', 'done'],
+    ['C07', 'Session', 'desktop: idle 30 นาที / สูงสุด 8 ชม. · ปิดแท็บ = ออก · มือถือ (ช่าง/หัวหน้างาน/ผู้แจ้งงาน/ลูกค้า): 12 ชม. — ข้อยกเว้น · logout ยกเลิกที่ server', 'done'],
+    ['C08', 'Invite-only + ทบทวนผู้ใช้', 'ปิดสมัครเอง/รหัสผ่าน/ลืมรหัส ถาวร · Admin เพิ่มอีเมลเท่านั้น · เปลี่ยนสิทธิ์/ระงับ = session หลุดทันที', 'partial'],
+    ['C09', 'Sheet แชร์แบบ Restricted', 'Registry + Spreadsheet ทุกอาคาร = Restricted · รูปถ่ายแชร์เฉพาะในองค์กร · ไม่รับ SVG', 'done'],
+    ['C10', 'กัน XSS', 'server ปฏิเสธข้อมูลที่เป็น HTML/Script · หน้าเว็บคัดข้อมูลอันตรายก่อนซิงก์ · CSP · กัน iframe', 'done'],
+    ['C11', 'กัน Formula injection', 'cellOut_ เติม \' หน้าค่าที่ขึ้นต้น = + - @ · IDS ปฏิเสธสูตร IMPORTXML / HYPERLINK ฯลฯ', 'done'],
+    ['C12', 'SRI + CSP', 'ไลบรารีอยู่ใน lib/ ของ repo + integrity sha384 · ไม่โหลดจาก CDN · CSP connect-src เฉพาะ Apps Script · no-referrer', 'done'],
+    ['C13', 'Audit log + ตรวจจับผิดปกติ', 'AuditLog ทุกการเข้าสู่ระบบ/แก้ไข · IDS 13 กฎ → SecEvents ≥12 เดือน · อีเมล Admin ทันที + สรุปรายวัน · ตอบโต้อัตโนมัติ', 'done'],
+    ['C14', 'Backup', 'securityDaily 02:00 สำเนา Registry + ทุกอาคาร เก็บ 14 ชุด · ต้องทดสอบกู้คืนเป็นระยะ', 'partial'],
+    ['C15', 'แยก Dev/Test', 'โหมดสาธิต (ไม่ใส่ IFM_GAS_URL) ใช้ข้อมูลจำลอง · แนะนำสำเนา Apps Script + Sheet สำหรับทดสอบ', 'partial'],
+    ['C16', 'Change log / rollback', 'CHANGELOG.md · APP.VERSION · Apps Script ย้อน Deployment version ได้ · ควร tag release ใน GitHub', 'partial'],
+    ['C17', 'จัดชั้นข้อมูล / PDPA', 'ข้อมูลบุคคล: ชื่อ อีเมล โทรศัพท์ พนักงาน/ผู้รับเหมา · ต้องลง Data inventory ร่วมกับ DPO', 'it'],
+    ['C18', 'ลงทะเบียนกับ IT', 'ลงทะเบียนแอป + ข้อยกเว้น session มือถือ 12 ชม. (Policy Exception Register)', 'it'],
+    ['C19', 'ผู้ดูแลสำรอง', 'กำหนดผู้ดูแลสำรอง + README / CHANGELOG / คู่มือติดตั้ง', 'partial'],
+    ['C20', 'ทดสอบเจาะระบบ', 'ชุดทดสอบอัตโนมัติ 62 + 16 ข้อ (OTP, session, สิทธิ์, XSS/สูตร, IoT, Lockdown) · ต้องมี Pentest ภายนอกปีละครั้ง', 'partial'],
+    ['C21', 'AI Agent', 'ไม่มี AI / API key ของ AI ในแอป', 'na']];
+  const META = { C01: { auto: ['C01'], man: 'เปิด Secret scanning + Push protection ใน repo Workplace-IFM-Management แล้ว' }, C03: { auto: ['C03'], man: 'เปิด 2-Step / Passkey (Google) และ 2FA (GitHub) แล้ว' },
+    C04: { auto: ['C04', 'C04b'] }, C05: { auto: ['C05'] }, C06: { auto: ['C06'] }, C07: { auto: ['C07'] },
+    C08: { auto: ['C08'], man: 'ทบทวนรายชื่อผู้ใช้ · ปิดสิทธิ์คนที่ลาออก/ย้ายงานแล้ว', every: 90 }, C09: { auto: ['C09'], man: 'ตรวจ Drive › แชร์แล้ว — ไม่พบการแชร์ออกนอกองค์กร', every: 90 },
+    C11: { auto: ['C11'] }, C13: { auto: ['C13', 'ALERT'] }, C14: { auto: ['C14'], man: 'ทดสอบเปิด/กู้คืนไฟล์ในโฟลเดอร์ Backup แล้ว', every: 90 },
+    C15: { man: 'มีชุดทดสอบแยก (สำเนา Apps Script + Sheet) ไว้ลองก่อนขึ้นจริง' }, C16: { man: 'สร้าง GitHub Release / tag ของเวอร์ชันนี้ + จดเลข Deployment version แล้ว', ver: true },
+    C17: { man: 'ลง Data inventory ร่วมกับ DPO แล้ว', every: 365 }, C18: { man: 'ลงทะเบียนแอป + ข้อยกเว้น session มือถือกับ IT แล้ว', every: 365 },
+    C19: { man: 'กำหนดผู้ดูแลสำรอง (ระบุชื่อในหมายเหตุ)', need: true }, C20: { man: 'ทดสอบบนระบบจริง / Pentest แล้ว', every: 365 } };
+  const CST = { fail: ['❌ ไม่ผ่าน', 'var(--red)'], todo: ['✍ รอยืนยัน', 'var(--orange)'], due: ['⏰ ถึงกำหนดทบทวน', 'var(--yellow)'], done: ['✅ ทำแล้ว', 'var(--green)'], partial: ['◐ บางส่วน', 'var(--yellow)'], it: ['🏛 ร่วมกับ IT / DPO', 'var(--blue)'], na: ['— ไม่เกี่ยว', 'var(--text3)'] };
+  const S = { st: null, ev: [], au: [], post: null, att: {}, ver: '', f: 'open', sev: '', q: '', aq: '', gen: 0, ch: null };
+  const b = (t, c) => `<span class="sa-b" style="--bc:${c}">${esc(t)}</span>`;
+  const fmt = t => { const d = new Date(t); return isNaN(d) ? esc(t) : d.toLocaleString('th-TH', { hour12: false, year: '2-digit', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }); };
+  function rowStatus(c) {
+    const m = META[c[0]]; if (!m || !S.post) return { st: c[3] };
+    const chk = (m.auto || []).map(id => (S.post.checks || []).find(x => x.id === id)).filter(Boolean), a = S.att[c[0]];
+    const fail = chk.some(x => x.ok === 'fail'), warn = chk.some(x => x.ok === 'warn');
+    let aOk = false; if (a) { const age = (Date.now() - Date.parse(a.at)) / 864e5; aOk = (!m.every || age <= m.every) && (!m.ver || a.ver === S.ver); }
+    const st = fail ? 'fail' : m.man && !a ? (c[3] === 'it' ? 'it' : 'todo') : m.man && !aOk ? 'due' : warn ? 'partial' : 'done';
+    return { st, chk, a, aOk, m };
+  }
+
+  VIEWS.secaudit = () => { Q.push(mount); return `<div class="sec-head"><div><div class="sec-title">🛡 Security & Audit</div><div class="sec-sub">ระบบความปลอดภัยตามนโยบาย IT GP-002-2026 — ข้อมูลจาก server (Admin เท่านั้น) · ใช้ส่ง IT ตรวจเทียบกับข้อกำหนดจริง</div></div></div>
+  <div class="card no-lift sa-card"><div class="sa-row" style="justify-content:space-between"><div class="card-t" style="margin:0">🛡 ระบบตรวจจับภัยคุกคาม (IDS) & ป้องกันตัวเองอัตโนมัติ</div><div class="sa-row"><button class="btn btn-ghost btn-sm" id="sa-xl">⬇ Excel</button><button class="btn btn-ghost btn-sm" id="sa-re" title="โหลดใหม่">⟳</button></div></div>
+    <div id="sa-kpi" class="sa-kpis"><div class="sa-mu">กำลังโหลด…</div></div>
+    <div class="sa-g2"><div class="sa-box"><div class="sa-ct">เหตุการณ์ความปลอดภัย 14 วัน</div><div style="height:190px"><canvas id="sa-ch"></canvas></div></div><div class="sa-box"><div class="sa-ct">ประเภทที่พบบ่อย (30 วัน)</div><div id="sa-top" class="sa-top"></div></div></div>
+    <div class="sa-g2b"><div class="sa-box"><div class="sa-ct">🔒 LOCKDOWN — ปิดรับผู้ใช้ทั่วไปทันที (Admin ยังเข้าได้) · ใช้เมื่อสงสัยถูกเจาะ</div><div id="sa-ld"></div></div>
+      <div class="sa-box"><div class="sa-ct">🔓 ปลดล็อกอีเมล (ถูกล็อกเพราะกรอก OTP ผิดหลายครั้ง)</div><div class="sa-row"><input class="fc" id="sa-ue" placeholder="name@bhirajburi.co.th"><button class="btn btn-ghost btn-sm" id="sa-ub">ปลดล็อก</button></div><div class="sa-mu" style="margin-top:6px">ใช้เมื่อตรวจแล้วว่าเป็นผู้ใช้จริงที่กรอกรหัสผิดเอง</div></div></div>
+    <div class="sa-row" style="margin:10px 0"><span class="sa-tabs"><button data-f="open">ยังไม่ตรวจสอบ</button><button data-f="all">ทั้งหมด</button></span><select class="fc" id="sa-sev" style="max-width:140px"><option value="">ทุกระดับ</option>${Object.keys(SEV).slice(0, 4).map(k => `<option value="${k}">${SEV[k][0]}</option>`).join('')}</select><input class="fc" id="sa-q" placeholder="ค้นหา ประเภท / อีเมล / รายละเอียด…"><button class="btn btn-primary btn-sm" id="sa-ackall">✔ รับทราบทั้งหมดที่แสดง</button></div>
+    <div class="sa-tw"><table class="sa-t"><thead><tr><th>เวลา</th><th>ระดับ</th><th>ประเภท</th><th>เป้าหมาย / ผู้กระทำ</th><th>รายละเอียด</th><th>ระบบตอบโต้</th><th>สถานะ</th></tr></thead><tbody id="sa-ev"></tbody></table></div>
+    <details style="margin-top:10px"><summary style="cursor:pointer;font-size:12px;color:var(--text2)">กฎการตรวจจับ & การตอบโต้อัตโนมัติ (${RULES.length} กฎ)</summary><div class="sa-tw" style="margin-top:6px"><table class="sa-t"><thead><tr><th>ประเภท</th><th>เงื่อนไข</th><th>ระบบตอบโต้</th></tr></thead><tbody>${RULES.map(r => `<tr><td class="sa-m">${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('')}</tbody></table></div></details></div>
+  <div class="sa-g2b"><div class="card no-lift"><div class="card-t">⏱ นโยบาย Session</div><table class="sa-t"><tr><td>Desktop</td><td>ไม่ใช้งาน <b>30 นาที</b> = ออก · สูงสุด <b>8 ชม.</b> · ปิดแท็บ = ออก</td></tr><tr><td>มือถือ</td><td>ช่าง / หัวหน้างาน / ผู้แจ้งงาน / ลูกค้า: <b>12 ชม.</b> (1 กะ) · Admin / FM ใช้กฎ desktop</td></tr><tr><td>ออกจากระบบ</td><td>token ใช้ไม่ได้ทันทีที่ server · "ออกทุกเครื่อง" ที่หน้า Settings</td></tr><tr><td>ฉุกเฉิน</td><td>Lockdown ด้านบน · <span class="sa-m">revokeAllSessions()</span> ใน Apps Script = ทุกคนหลุด</td></tr></table></div>
+    <div class="card no-lift"><div class="card-t">📡 IoT & SSO</div><table class="sa-t"><tr><td>IoT Key</td><td>แยกต่ออาคาร · ดู/หมุนได้ที่หน้า IoT (Admin / FM) · key ผิดรัว = แจ้งเตือน</td></tr><tr><td>3D-VRF SSO</td><td id="sa-sso">—</td></tr><tr><td>อีเมลแจ้งเตือน</td><td id="sa-alert">—</td></tr></table></div></div>
+  <div class="card no-lift sa-card"><div class="sa-row" style="justify-content:space-between"><div class="card-t" style="margin:0">📜 Audit log</div><div class="sa-row"><input class="fc" id="sa-aq" placeholder="ค้นหา ผู้ใช้ / การกระทำ / อาคาร…" style="min-width:240px"><button class="btn btn-ghost btn-sm" id="sa-axl">⬇ Excel</button></div></div><div class="sa-tw" style="margin-top:8px"><table class="sa-t"><thead><tr><th>เวลา</th><th>ผู้ใช้</th><th>การกระทำ</th><th>อาคาร</th><th>ตาราง</th><th>รายละเอียด</th></tr></thead><tbody id="sa-au"></tbody></table></div></div>
+  <div class="card no-lift sa-card"><div class="sa-row" style="justify-content:space-between"><div class="card-t" style="margin:0">✅ eNGINNo Cyber-Security Checklist C01–C21 · 3D-iFM <span id="sa-sum" class="sa-mu"></span></div><div class="sa-row"><button class="btn btn-ghost btn-sm" id="sa-cre">⟳</button><button class="btn btn-ghost btn-sm" id="sa-cxl">⬇ Excel</button></div></div><div class="sa-tw" style="margin-top:8px;max-height:none"><table class="sa-t"><thead><tr><th>ข้อ</th><th>มาตรการ</th><th>สิ่งที่ทำใน 3D-iFM</th><th>สถานะ</th></tr></thead><tbody id="sa-ck"></tbody></table></div></div>`; };
+
+  async function mount() {
+    const g = ++S.gen; bind();
+    try {
+      const [st, ev, ps, au] = await Promise.all([api('secStatus'), api('secEvents', { limit: 3000 }), api('secPosture'), api('audit', { limit: 2000 })]);
+      if (g !== S.gen || !document.getElementById('sa-kpi')) return;
+      S.st = st; S.ev = ev.rows || []; S.post = ps.posture; S.att = ps.attest || {}; S.ver = ps.ver || ''; S.au = au.rows || [];
+      drawAll();
+    } catch (e) { if (g === S.gen && document.getElementById('sa-kpi')) document.getElementById('sa-kpi').innerHTML = `<div class="sa-red">❌ โหลดไม่สำเร็จ: ${esc(e.message)}</div>`; }
+  }
+  function drawAll() { drawKpi(); drawChart(); drawTop(); drawLd(); drawEv(); drawAu(); drawCk(); }
+  function drawKpi() {
+    const s = S.st, L = LV[s.level] || LV.normal, k = (l, v, sub, c) => `<div class="sa-k" style="--kc:${c}"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${sub}</div></div>`;
+    document.getElementById('sa-kpi').innerHTML = k('ระดับภัยคุกคามตอนนี้', L[0], 'คะแนน ' + s.score + ' (เหตุการณ์ค้าง 72 ชม.)' + (s.lockdown.on ? ' · <b class="sa-red">🔒 Lockdown</b>' : ''), L[1]) + k('ยังไม่ตรวจสอบ (สูง/วิกฤต)', s.open, s.open ? 'ต้องตรวจ' : 'ไม่มีค้าง', s.open ? 'var(--orange)' : 'var(--green)')
+      + ['critical', 'high', 'medium', 'low'].map(v => k(SEV[v][0] + ' · 24 ชม.', s.c24[v] || 0, 'ครั้ง', SEV[v][1])).join('');
+    const sso = (S.post.checks || []).find(c => c.id === 'SSO'), al = (S.post.checks || []).find(c => c.id === 'ALERT');
+    document.getElementById('sa-sso').textContent = sso ? sso.note : '—'; document.getElementById('sa-alert').textContent = al ? al.note : '—';
+  }
+  function drawChart() {
+    const cv = document.getElementById('sa-ch'); if (!cv || typeof Chart === 'undefined') return;
+    const days = [...Array(14)].map((_, i) => { const d = new Date(Date.now() - (13 - i) * 864e5); return d.toISOString().slice(0, 10); });
+    const ds = ['critical', 'high', 'medium', 'low'].map(v => ({ label: SEV[v][0], data: days.map(d => S.ev.filter(e => e.sev === v && String(e.ts).slice(0, 10) === d).length), backgroundColor: getComputedStyle(document.documentElement).getPropertyValue({ critical: '--red', high: '--orange', medium: '--yellow', low: '--text3' }[v]).trim(), stack: 's' }));
+    if (S.ch) try { S.ch.destroy(); } catch (e) { }
+    S.ch = new Chart(cv, { type: 'bar', data: { labels: days.map(d => d.slice(5)), datasets: ds }, options: { responsive: true, maintainAspectRatio: false, animation: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } }, scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } } } } });
+  }
+  function drawTop() {
+    const since = new Date(Date.now() - 30 * 864e5).toISOString(), m = {}; S.ev.filter(e => e.ts >= since).forEach(e => m[e.type] = (m[e.type] || 0) + 1);
+    const L = Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 10);
+    document.getElementById('sa-top').innerHTML = L.length ? L.map(([t, n]) => `<div><span class="sa-m">${esc(t)}</span><b>${n}</b></div>`).join('') : '<div class="sa-mu">ยังไม่มีเหตุการณ์</div>';
+  }
+  function drawLd() {
+    const l = S.st.lockdown, el = document.getElementById('sa-ld');
+    el.innerHTML = l.on ? `<div class="sa-red" style="font-weight:600">🔒 เปิดอยู่${l.until ? ' ถึง ' + fmt(l.until) : ' (จนกว่าจะปิด)'}${l.reason ? ' · ' + esc(l.reason) : ''}</div><button class="btn btn-primary btn-sm" id="sa-ldoff" style="margin-top:8px">🔓 ปิด Lockdown</button>`
+      : `<div class="sa-row"><input class="fc" id="sa-ldm" type="number" min="0" max="1440" value="60" style="max-width:110px" title="นาที (0 = จนกว่าจะปิด)"><input class="fc" id="sa-ldr" placeholder="เหตุผล เช่น สงสัย token รั่ว"><button class="btn btn-ghost btn-sm sa-red" id="sa-ldon">🔒 เปิด Lockdown</button></div><div class="sa-mu" style="margin-top:6px">ระยะเวลา (นาที · 0 = จนกว่าจะปิด) · ผู้ใช้ทั่วไปหลุดทันที</div>`;
+    const on = document.getElementById('sa-ldon'), off = document.getElementById('sa-ldoff');
+    if (on) on.onclick = async () => { if (!confirm('เปิด Lockdown? ผู้ใช้ทั่วไปทุกคนจะหลุดและเข้าไม่ได้จนกว่าจะปิด')) return; try { S.st = await api('secLockdown', { on: true, minutes: +document.getElementById('sa-ldm').value || 0, reason: document.getElementById('sa-ldr').value }); toast('🔒 เปิด Lockdown แล้ว'); mount(); } catch (e) { toast('❌ ' + e.message); } };
+    if (off) off.onclick = async () => { try { S.st = await api('secLockdown', { on: false }); toast('🔓 ปิด Lockdown แล้ว'); mount(); } catch (e) { toast('❌ ' + e.message); } };
+  }
+  const evShown = () => S.ev.filter(e => (S.f === 'all' || e.status === 'open') && (!S.sev || e.sev === S.sev) && (!S.q || [e.type, e.subject, e.detail, e.response].join(' ').toLowerCase().includes(S.q)));
+  function drawEv() {
+    document.querySelectorAll('.sa-tabs button').forEach(x => x.classList.toggle('on', x.dataset.f === S.f));
+    const L = evShown().slice(0, 500);
+    document.getElementById('sa-ev').innerHTML = L.length ? L.map(e => `<tr><td class="sa-m" style="white-space:nowrap">${fmt(e.ts)}</td><td>${b((SEV[e.sev] || SEV.info)[0], (SEV[e.sev] || SEV.info)[1])}</td><td class="sa-m">${esc(e.type)}</td><td>${esc(e.subject)}</td><td>${esc(e.detail)}</td><td>${esc(e.response)}</td><td>${e.status === 'open' ? `<button class="btn btn-ghost btn-sm" data-ack="${esc(e.id)}">✔ รับทราบ</button>` : e.status === 'ack' ? `<span class="sa-mu">✔ ${esc(e.ackBy)}</span>` : '<span class="sa-mu">บันทึก</span>'}</td></tr>`).join('')
+      : `<tr><td colspan="7" style="text-align:center;padding:18px" class="sa-mu">✅ ไม่มีเหตุการณ์${S.f === 'open' ? 'ที่ค้างตรวจสอบ' : ''}</td></tr>`;
+    document.querySelectorAll('[data-ack]').forEach(x => x.onclick = () => ack([x.dataset.ack]));
+  }
+  async function ack(ids) { if (!ids.length) return; try { const j = await api('secAck', { ids }); toast('✔ รับทราบ ' + j.acked + ' รายการ'); mount(); } catch (e) { toast('❌ ' + e.message); } }
+  function drawAu() {
+    const q = S.aq, L = S.au.filter(a => !q || [a.user, a.action, a.site, a.tables, a.note].join(' ').toLowerCase().includes(q)).slice(0, 800);
+    document.getElementById('sa-au').innerHTML = L.length ? L.map(a => `<tr><td class="sa-m" style="white-space:nowrap">${fmt(a.ts)}</td><td>${esc(a.user || '—')}</td><td class="sa-m">${esc(a.action)}</td><td>${esc([a.business, a.site].filter(Boolean).join(':'))}</td><td class="sa-m">${esc(a.tables)}</td><td>${esc(a.note)}</td></tr>`).join('') : '<tr><td colspan="6" class="sa-mu" style="text-align:center;padding:14px">ไม่พบรายการ</td></tr>';
+  }
+  function drawCk() {
+    const P = S.post; document.getElementById('sa-sum').textContent = P ? `· ระบบตรวจอัตโนมัติ ${P.pass}/${P.total} ผ่าน · ${new Date().toLocaleTimeString('th-TH', { hour12: false })}` : '';
+    document.getElementById('sa-ck').innerHTML = CTRL.map(c => {
+      const r = rowStatus(c), s = CST[r.st] || CST.partial; let ex = '';
+      if (r.chk) ex += r.chk.map(x => `<div class="sa-mu ${x.ok === 'fail' ? 'sa-red' : ''}">🔎 ${x.ok === 'pass' ? '✓' : x.ok === 'fail' ? '✗' : '!'} ${esc(x.note)}</div>`).join('');
+      if (r.a) ex += `<div class="sa-mu ${r.aOk ? '' : 'sa-or'}">✍ ${esc(String(r.a.by).split('@')[0])} · ${esc(new Date(r.a.at).toLocaleDateString('th-TH'))}${r.a.note ? ' · ' + esc(r.a.note) : ''}${r.m && r.m.every && !r.aOk ? ' · ครบรอบ ' + r.m.every + ' วันแล้ว' : ''}${r.m && r.m.ver && r.a.ver !== S.ver ? ' · ยืนยันไว้ที่ v' + esc(r.a.ver) : ''}</div>`;
+      const btn = r.m && r.m.man ? `<div style="margin-top:4px"><button class="btn btn-ghost btn-sm" data-at="${c[0]}">${r.a ? '↻ ยืนยันอีกครั้ง' : '✍ ยืนยันว่าทำแล้ว'}</button>${r.a ? ` <button class="btn btn-ghost btn-sm" data-clr="${c[0]}" title="ยกเลิกการยืนยัน">✕</button>` : ''}</div>` : '';
+      return `<tr><td class="sa-m" style="font-weight:700">${c[0]}</td><td style="font-weight:600">${esc(c[1])}</td><td>${esc(c[2])}${r.m && r.m.man ? `<div class="sa-mu" style="margin-top:3px">☐ ${esc(r.m.man)}${r.m.every ? ' (ทุก ' + r.m.every + ' วัน)' : ''}</div>` : ''}</td><td style="min-width:220px">${b(s[0], s[1])}${ex}${btn}</td></tr>`;
+    }).join('');
+    document.querySelectorAll('[data-at]').forEach(x => x.onclick = async () => {
+      const id = x.dataset.at, m = META[id], note = prompt(`${id} · ${m.man}\n\nหมายเหตุ / หลักฐาน${m.need ? ' (จำเป็น)' : ' (ไม่บังคับ)'}:`, (S.att[id] || {}).note || ''); if (note === null) return;
+      if (m.need && !note.trim()) return toast('❌ ข้อนี้ต้องระบุหมายเหตุ');
+      try { const j = await api('secAttest', { id, note: note.slice(0, 200), ver: S.ver }); S.att = j.attest || {}; drawCk(); toast('✅ บันทึกการยืนยัน ' + id); } catch (e) { toast('❌ ' + e.message); }
+    });
+    document.querySelectorAll('[data-clr]').forEach(x => x.onclick = async () => { if (!confirm('ยกเลิกการยืนยัน ' + x.dataset.clr + '?')) return; try { const j = await api('secAttest', { id: x.dataset.clr, clear: true }); S.att = j.attest || {}; drawCk(); } catch (e) { toast('❌ ' + e.message); } });
+  }
+  function xl(name, rows) { if (typeof XLSX === 'undefined') return toast('❌ ไลบรารี Excel ยังไม่โหลด'); const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows.map(r => r.map(v => typeof v === 'string' && /^[=+\-@]/.test(v) ? "'" + v : v))), 'data'); XLSX.writeFile(wb, name + '_' + new Date().toISOString().slice(0, 10) + '.xlsx'); }
+  function bind() {
+    const $ = id => document.getElementById(id);
+    $('sa-re').onclick = mount; $('sa-cre').onclick = mount;
+    document.querySelectorAll('.sa-tabs button').forEach(x => x.onclick = () => { S.f = x.dataset.f; drawEv(); });
+    $('sa-sev').onchange = e => { S.sev = e.target.value; drawEv(); };
+    $('sa-q').oninput = e => { S.q = e.target.value.toLowerCase(); drawEv(); };
+    $('sa-aq').oninput = e => { S.aq = e.target.value.toLowerCase(); drawAu(); };
+    $('sa-ackall').onclick = () => { const ids = evShown().filter(e => e.status === 'open').map(e => e.id); if (!ids.length) return toast('ไม่มีรายการค้าง'); if (confirm('รับทราบ ' + ids.length + ' รายการ?')) ack(ids); };
+    $('sa-ub').onclick = async () => { const em = $('sa-ue').value.trim().toLowerCase(); if (!em) return; try { await api('secUnlockEmail', { email: em }); toast('🔓 ปลดล็อก ' + em + ' แล้ว'); $('sa-ue').value = ''; mount(); } catch (e) { toast('❌ ' + e.message); } };
+    $('sa-xl').onclick = () => xl('IFM_SecEvents', [['id', 'เวลา', 'ประเภท', 'ระดับ', 'เป้าหมาย/ผู้กระทำ', 'รายละเอียด', 'ระบบตอบโต้', 'สถานะ', 'รับทราบโดย']].concat(S.ev.map(e => [e.id, e.ts, e.type, e.sev, e.subject, e.detail, e.response, e.status, e.ackBy]))) ;
+    $('sa-axl').onclick = () => xl('IFM_AuditLog', [['เวลา', 'ผู้ใช้', 'การกระทำ', 'ธุรกิจ', 'อาคาร', 'ตาราง', 'รายละเอียด']].concat(S.au.map(a => [a.ts, a.user, a.action, a.business, a.site, a.tables, a.note])));
+    $('sa-cxl').onclick = () => xl('IFM_Checklist_GP-002', [['ข้อ', 'มาตรการ', 'สิ่งที่ทำ', 'สถานะ', 'ระบบตรวจ', 'ผู้ยืนยัน']].concat(CTRL.map(c => { const r = rowStatus(c); return [c[0], c[1], c[2], (CST[r.st] || CST.partial)[0], (r.chk || []).map(x => x.note).join(' | '), r.a ? r.a.by + ' ' + r.a.at + ' ' + r.a.note : '']; })));
+  }
+  if (typeof buildChrome === 'function' && me()) try { buildNav(); } catch (e) { }
+})();
 </script>
 <script>(function(){let last=Date.now(),warned=false;['pointerdown','keydown','wheel','touchstart'].forEach(e=>addEventListener(e,()=>{last=Date.now();warned=false},{passive:true}));
  setInterval(()=>{if(typeof sess!=='function'||!sess()||!authOnline())return;const idle=Date.now()-last;if(idle>30*6e4){authExpired('ออกจากระบบอัตโนมัติ — ไม่มีการใช้งานเกิน 30 นาที (นโยบาย IT)');return}
