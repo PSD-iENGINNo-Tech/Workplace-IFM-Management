@@ -2211,7 +2211,7 @@ const SYNC={busy:false,pulling:false,t:null,status:'off',msg:'',last:null,again:
 const SYNC_CFG_KEYS=['_v','site','created','hist','svcOff','targetOv','modCfg','bldg','siteInfo'];
 const SYNC_ENTS=()=>Object.keys(SCH).filter(k=>Array.isArray(D[k]));
 /* ── ค่าคงที่ของระบบ (แก้ที่นี่ที่เดียว) ── */
-const IFM_GAS_URL='https://script.google.com/macros/s/AKfycbyPneBtbzqOq65ycdxK2Gqz8snvcKaz2WTvtSz3OQ6guSWuZ0RkHsbPjWT9lrhJ2J2G/exec';   // ← ใส่ Web App URL (…/exec) ของ Apps Script บัญชีบริษัท · ใส่แล้วผู้ใช้ไม่ต้องกรอก URL เอง และเปลี่ยนผ่านลิงก์ไม่ได้
+const IFM_GAS_URL='';   // ← ใส่ Web App URL (…/exec) ของ Apps Script บัญชีบริษัท · ใส่แล้วผู้ใช้ไม่ต้องกรอก URL เอง และเปลี่ยนผ่านลิงก์ไม่ได้
 const VRF_URL='https://psd-ienginno-tech.github.io/SLS-VRF-Plant-Management/';
 /* ปุ่ม 3D VRF: ขอบัตรผ่าน (60 วินาที ใช้ครั้งเดียว) → เปิด VRF แท็บใหม่โดยไม่ต้องขอ OTP ซ้ำ · ขอไม่ได้ = เปิดหน้า login ปกติ */
 async function openVRF(ev){if(ev&&ev.preventDefault)ev.preventDefault();const w=window.open('about:blank','_blank');let url=VRF_URL;
@@ -3884,6 +3884,142 @@ bcsKpis=function(){const el=document.getElementById('bcs-kpis');if(!el)return;co
 function wpFlTag(fid){const l=String(wpFlLabel(fid));return l==='S'||/^R(oof)?$/i.test(l)?'F-Roof':'F'+l}
 
 applyPrefs();authBoot();ST.user=stUser();load();render();if(ST.user)setTimeout(()=>syncBoot(()=>{if(!FM)render()}),50);
+</script>
+<script>/* ═══ V2.9 · ลายเซ็นอิเล็กทรอนิกส์ (ใช้ร่วม Desktop / Mobile) — บันทึกเป็นรูป PNG → server เก็บลง Google Drive อัตโนมัติ ═══ */
+(function () {
+  const S = {};
+  window.sigHTML = function (id, label, req) {
+    return `<div class="sigbox"><div class="sig-l">${label}${req ? ' <span style="color:var(--red,#dc2626)">*</span>' : ''}<button type="button" class="sig-clr" onclick="sigClear('${id}')">ล้าง</button></div><canvas id="${id}" class="sig-cv" width="640" height="200"></canvas><div class="sig-h">เซ็นด้วยนิ้ว / เมาส์ในกรอบ</div></div>`;
+  };
+  window.sigInit = function (id) {
+    const cv = document.getElementById(id); if (!cv) return; const c = cv.getContext('2d');
+    c.fillStyle = '#fff'; c.fillRect(0, 0, cv.width, cv.height); c.strokeStyle = '#0b1f4d'; c.lineWidth = 3.2; c.lineCap = 'round'; c.lineJoin = 'round';
+    S[id] = { dirty: false }; let on = false, lx = 0, ly = 0;
+    const pt = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height] };
+    cv.addEventListener('pointerdown', e => { e.preventDefault(); on = true; [lx, ly] = pt(e); try { cv.setPointerCapture(e.pointerId) } catch (x) { } c.beginPath(); c.arc(lx, ly, 1.4, 0, 7); c.fillStyle = '#0b1f4d'; c.fill(); S[id].dirty = true });
+    cv.addEventListener('pointermove', e => { if (!on) return; e.preventDefault(); const [x, y] = pt(e); c.beginPath(); c.moveTo(lx, ly); c.lineTo(x, y); c.stroke(); lx = x; ly = y; S[id].dirty = true });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => cv.addEventListener(t, () => on = false));
+  };
+  window.sigClear = function (id) { const cv = document.getElementById(id); if (!cv) return; const c = cv.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, cv.width, cv.height); if (S[id]) S[id].dirty = false };
+  window.sigVal = function (id) { const cv = document.getElementById(id); return cv && S[id] && S[id].dirty ? cv.toDataURL('image/png') : '' };
+  window.sigImg = function (v, cap) { return v && /^(data:image\/|https:\/\/)/.test(String(v)) ? `<figure class="sig-fig"><img src="${String(v).replace(/"/g, '&quot;')}" alt="signature"><figcaption>${cap || ''}</figcaption></figure>` : '' };
+  const st = document.createElement('style');
+  st.textContent = '.sigbox{width:100%}.sig-l{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;margin-bottom:4px}.sig-clr{margin-left:auto;font:inherit;font-size:12px;padding:2px 10px;border-radius:6px;border:1px solid #94a3b8;background:transparent;color:inherit;cursor:pointer}.sig-cv{display:block;width:100%;max-width:460px;height:auto;aspect-ratio:16/5;background:#fff;border:1.5px dashed #94a3b8;border-radius:8px;touch-action:none;cursor:crosshair}.sig-h{font-size:11px;opacity:.6;margin-top:2px}.sig-row{display:flex;gap:10px;flex-wrap:wrap}.sig-fig{margin:0;display:inline-flex;flex-direction:column;gap:2px;font-size:11px;opacity:.95}.sig-fig img{width:170px;height:54px;object-fit:contain;background:#fff;border:1px solid #cbd5e1;border-radius:6px}';
+  document.head.appendChild(st);
+})();
+</script><script>/* ═══ V2.9 · Mobile — WR Workflow แบบเดียวกับ Desktop (รับงาน → เริ่มงาน → ปิดงาน + สาเหตุ / ค่าแรง / อะไหล่ / ลายเซ็น → ประเมิน & อนุมัติ) ═══ */
+(function () {
+  if (typeof SCH !== 'object' || !SCH.tickets || typeof D === 'undefined') return;
+  const NOWS = () => isoDT(new Date()), meName = () => (ST.user && (ST.user.name || ST.user.email)) || '';
+  const CAUSE = ['เสื่อมสภาพตามอายุใช้งาน', 'ขาดการบำรุงรักษา', 'ใช้งานผิดวิธี', 'ติดตั้ง / ออกแบบไม่เหมาะสม', 'อุบัติเหตุ / ปัจจัยภายนอก', 'ไฟฟ้า / ระบบข้างเคียง', 'ไม่พบสาเหตุ'];
+  const HID = ['asset', 'startedAt', 'cause', 'action', 'laborHrs', 'laborCost', 'otherCost', 'doneBy', 'rating', 'evalNote', 'approvedBy', 'closedAt', 'holdNote', 'rework', 'sigTech', 'sigApprove'];
+  const NUM = ['laborHrs', 'laborCost', 'otherCost', 'rating', 'rework'];
+  /* คอลัมน์เพิ่มของ tickets → ซิงก์ / Excel ตรงกับ Desktop (ไม่แสดงในฟอร์มแจ้งงานปกติของมือถือ) */
+  SCH.tickets._wfx = HID;
+  /* ตารางคลัง (ให้มือถือส่งรายการเบิกอะไหล่ขึ้น server ได้) — ใช้ชื่อคอลัมน์เดียวกับ Desktop */
+  if (!SCH.invItems) SCH.invItems = { label: 'ทะเบียนอะไหล่', pfx: 'PRT', l4: 1, fields: ['name', 'category', 'system', 'service', 'spec', 'warehouse', 'bin', 'unit', 'crit', 'rop', 'eoq', 'leadDays', 'price', 'opening', 'openDate', 'vendor', 'useFor', 'note'].map(k => ({ k, l: k, t: ['rop', 'eoq', 'leadDays', 'price', 'opening'].includes(k) ? 'number' : 'text' })), cols: ['id', 'name', 'unit'] };
+  if (!SCH.invTx) SCH.invTx = { label: 'รายการรับ-จ่ายคลัง', pfx: 'IVT', l4: 1, fields: ['date', 'type', 'item', 'qty', 'unitCost', 'refType', 'ref', 'asset', 'area', 'person', 'note'].map(k => ({ k, l: k, t: ['qty', 'unitCost'].includes(k) ? 'number' : 'text' })), cols: ['id', 'date', 'type', 'item', 'qty'] };
+  const _e = ensureD; ensureD = function () { _e.apply(this, arguments); if (D) { if (!Array.isArray(D.invItems)) D.invItems = []; if (!Array.isArray(D.invTx)) D.invTx = [] } };
+  try { ensureD() } catch (e) { }
+
+  /* ── ยอดคงเหลือ (ไล่รายการ เหมือน Desktop) ── */
+  function stock() { if (typeof invCalc === 'function') { const c = invCalc(), o = {}; Object.keys(c.it).forEach(k => o[k] = c.it[k].qty); return o }
+    const q = {}; (D.invItems || []).forEach(r => q[r.id] = +r.opening || 0);
+    (D.invTx || []).forEach(t => { if (!(t.item in q)) return; const n = Math.abs(+t.qty || 0); if (t.type === 'รับเข้า' || t.type === 'คืนคลัง') q[t.item] += n; else if (t.type === 'เบิกจ่าย') q[t.item] -= n; else if (t.type === 'ปรับยอด') q[t.item] += (+t.qty || 0) });
+    return q }
+  const partsOf = ref => (D.invTx || []).filter(t => t.ref === ref && t.type === 'เบิกจ่าย');
+
+  const STEP = [['New', ['แจ้งงาน', 'Reported'], 'date'], ['Assigned', ['รับงาน', 'Accepted'], 'respondedAt'], ['In Progress', ['ถึงหน้างาน / เริ่มงาน', 'On site / started'], 'startedAt'], ['Completed', ['ซ่อมเสร็จ (ปิดงาน)', 'Fixed (closed by tech)'], 'completedAt'], ['Closed', ['ประเมิน & อนุมัติ', 'Evaluated & approved'], 'closedAt']];
+  const NEXT = { New: [['รับงาน', 'Accept'], 'accept'], Assigned: [['เริ่มงาน', 'Start'], 'start'], 'In Progress': [['ปิดงาน', 'Finish'], 'finish'], Completed: [['ประเมิน / อนุมัติ', 'Evaluate'], 'eval'], 'On Hold': [['ทำต่อ', 'Resume'], 'resume'] };
+  const L = a => tx(a[0], a[1]);
+  const fld = (lab, inp, full, req) => '<div class="field' + (full ? ' full' : '') + '"><label>' + lab + (req ? ' <span class="req">*</span>' : '') + '</label>' + inp + '</div>';
+  const inp = (id, v, ty, extra) => '<input class="input" id="' + id + '" type="' + (ty || 'text') + '" value="' + esc(v == null ? '' : v) + '"' + (ty === 'number' ? ' inputmode="decimal" min="0" step="any"' : '') + (extra || '') + '>';
+  const dl = (id, list) => '<datalist id="' + id + '">' + list.map(x => '<option value="' + esc(x) + '">').join('') + '</datalist>';
+  const val = id => { const e = document.getElementById(id); return e ? String(e.value).trim() : '' };
+  const hrs = (a, b) => a && b ? Math.max(0, (new Date(b) - new Date(a)) / 36e5) : 0;
+  const err = m => { const e = document.getElementById('wm-err'); if (e) e.textContent = m; throw new Error('wm') };
+
+  function partsHTML() {
+    if (!(D.invItems || []).length) return '';
+    const q = stock(), opt = '<option value="">' + tx('— ไม่ใช้อะไหล่ —', '— no parts —') + '</option>' + D.invItems.map(x => '<option value="' + esc(x.id) + '">' + esc(x.id + ' — ' + x.name) + ' (' + tx('คงเหลือ ', 'stock ') + fmtN(q[x.id] || 0) + ' ' + esc(x.unit || '') + ')</option>').join('');
+    return fld('🔩 ' + tx('อะไหล่ที่ใช้ (ตัดจากคลังอัตโนมัติ)', 'Parts used (issued from store)'), '<div id="wm-parts">' + [0, 1, 2].map(() => '<div style="display:grid;grid-template-columns:1fr 84px;gap:6px;margin-bottom:6px"><select class="input wm-it">' + opt + '</select><input class="input wm-q" type="number" inputmode="decimal" min="0" step="any" placeholder="' + tx('จำนวน', 'Qty') + '"></div>').join('') + '</div>', 1);
+  }
+  function partsTake(t) {
+    const rows = [...document.querySelectorAll('#wm-parts > div')].map(d => ({ it: d.querySelector('.wm-it').value, q: +d.querySelector('.wm-q').value || 0 })).filter(r => r.it && r.q > 0);
+    const need = {}, q = stock(); rows.forEach(r => need[r.it] = (need[r.it] || 0) + r.q);
+    Object.entries(need).forEach(([k, n]) => { if ((q[k] || 0) < n) err(tx('อะไหล่ ' + k + ' ในคลังไม่พอ (คงเหลือ ' + fmtN(q[k] || 0) + ')', 'Not enough stock for ' + k)) });
+    return rows.map(r => ({ id: '', date: todayS, type: 'เบิกจ่าย', item: r.it, qty: r.q, unitCost: '', refType: 'WR', ref: t.id, asset: val('wm-asset') || t.asset || '', area: t.area || '', person: meName(), note: 'Mobile' }));
+  }
+
+  function actForm(t, a) {
+    const staff = (D.staff || []).filter(s => !s.service || s.service === t.service).map(s => s.name), assets = (D.assets || []).map(x => x.name);
+    if (a === 'accept') return fld(tx('ช่างผู้รับผิดชอบ', 'Technician'), inp('wm-as', t.assignee || meName(), 'text', ' list="wm-st"') + dl('wm-st', staff), 0, 1) + fld(tx('คาดว่าจะถึงหน้างาน', 'ETA'), inp('wm-eta', '', 'text', ' placeholder="' + tx('เช่น 15 นาที', 'e.g. 15 min') + '"'));
+    if (a === 'start') return fld(tx('อุปกรณ์ที่เสีย', 'Equipment'), inp('wm-asset', t.asset || '', 'text', ' list="wm-al" placeholder="Asset / VRF"') + dl('wm-al', assets)) + fld(tx('สิ่งที่พบเบื้องต้น', 'Initial finding'), inp('wm-find', '', 'text', ' maxlength="200"'));
+    if (a === 'finish') return fld(tx('สาเหตุ', 'Cause'), '<select class="input" id="wm-cause">' + CAUSE.map(c => '<option' + (t.cause === c ? ' selected' : '') + '>' + c + '</option>').join('') + '</select>', 0, 1)
+      + fld(tx('อุปกรณ์', 'Equipment'), inp('wm-asset', t.asset || '', 'text', ' list="wm-al"') + dl('wm-al', assets))
+      + fld(tx('การแก้ไข', 'Action taken'), '<textarea class="input" id="wm-act" rows="2" maxlength="250">' + esc(String(t.action || '').replace(/^พบ: /, '')) + '</textarea>', 1, 1)
+      + fld(tx('ชั่วโมงแรงงาน', 'Labor hrs'), inp('wm-lh', t.startedAt ? hrs(t.startedAt, NOWS()).toFixed(1) : '', 'number')) + fld(tx('ค่าแรง (฿)', 'Labor ฿'), inp('wm-lc', '', 'number'))
+      + fld(tx('ค่าใช้จ่ายอื่น / จ้างภายนอก (฿)', 'Other cost ฿'), inp('wm-oc', '', 'number'), 1) + partsHTML()
+      + '<div class="field full">' + sigHTML('wm-sg', '✍ ' + tx('ลายเซ็นช่างผู้ปิดงาน', 'Technician signature'), 1) + '</div>';
+    if (a === 'eval') return fld(tx('คะแนนความพึงพอใจ', 'Rating'), '<select class="input" id="wm-rt">' + [5, 4, 3, 2, 1].map(n => '<option value="' + n + '">' + '★'.repeat(n) + ' ' + ['', 'ต้องปรับปรุง', 'พอใช้', 'ปานกลาง', 'ดี', 'ดีมาก'][n] + '</option>').join('') + '</select>', 0, 1)
+      + fld(tx('ผู้อนุมัติ', 'Approver'), inp('wm-ap', meName()), 0, 1) + fld(tx('ความเห็น', 'Comment'), inp('wm-en', '', 'text', ' maxlength="250"'), 1)
+      + '<div class="field full"><label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" id="wm-rw" onchange="document.getElementById(\'wm-sgw\').style.display=this.checked?\'none\':\'\'"> ' + tx('งานยังไม่เรียบร้อย — ส่งกลับให้ช่างแก้ไข', 'Not OK — send back for rework') + '</label></div>'
+      + '<div class="field full" id="wm-sgw">' + sigHTML('wm-sg', '✍ ' + tx('ลายเซ็นผู้อนุมัติปิดงาน', 'Approver signature'), 1) + '</div>';
+    if (a === 'hold') return fld(tx('เหตุผล (เช่น รออะไหล่ / รอผู้รับเหมา)', 'Reason (e.g. waiting for parts)'), inp('wm-hn', '', 'text', ' maxlength="200"'), 1, 1);
+    return '';
+  }
+  function doAct(t, a) {
+    if (a === 'accept') { if (!val('wm-as')) err(tx('ใส่ชื่อช่าง', 'Enter technician')); t.assignee = val('wm-as'); t.status = 'Assigned'; t.respondedAt = t.respondedAt || NOWS(); if (val('wm-eta')) t.holdNote = 'ETA ' + val('wm-eta'); return tx('รับงานแล้ว', 'Accepted') }
+    if (a === 'start') { t.asset = val('wm-asset'); if (val('wm-find')) t.action = 'พบ: ' + val('wm-find'); t.status = 'In Progress'; t.startedAt = NOWS(); t.respondedAt = t.respondedAt || t.startedAt; t.holdNote = ''; return tx('เริ่มงาน', 'Started') }
+    if (a === 'finish') { if (!val('wm-act')) err(tx('ใส่วิธีแก้ไข', 'Enter the action taken')); const sg = sigVal('wm-sg'); if (!sg) err(tx('กรุณาเซ็นชื่อช่างผู้ปิดงาน', 'Please sign')); const p = partsTake(t);
+      p.forEach(x => { x.id = nextId('invTx'); D.invTx.unshift(x) });
+      Object.assign(t, { cause: val('wm-cause'), asset: val('wm-asset'), action: val('wm-act'), laborHrs: +val('wm-lh') || '', laborCost: +val('wm-lc') || '', otherCost: +val('wm-oc') || '', doneBy: meName(), sigTech: sg, status: 'Completed', completedAt: NOWS() });
+      t.startedAt = t.startedAt || t.completedAt; t.respondedAt = t.respondedAt || t.startedAt; return tx('ปิดงานแล้ว — รอประเมิน', 'Closed — awaiting evaluation') + (p.length ? ' · ' + tx('ตัดอะไหล่ ', 'parts ') + p.length : '') }
+    if (a === 'eval') { if (document.getElementById('wm-rw').checked) { t.status = 'In Progress'; t.completedAt = ''; t.rework = (+t.rework || 0) + 1; t.evalNote = val('wm-en'); return tx('ส่งกลับแก้ไข', 'Sent back') }
+      if (!val('wm-ap')) err(tx('ใส่ชื่อผู้อนุมัติ', 'Enter approver')); const sg = sigVal('wm-sg'); if (!sg) err(tx('กรุณาเซ็นชื่อผู้อนุมัติ', 'Please sign'));
+      Object.assign(t, { rating: +val('wm-rt'), evalNote: val('wm-en'), approvedBy: val('wm-ap'), sigApprove: sg, status: 'Closed', closedAt: NOWS() }); return tx('ปิดงานสมบูรณ์', 'Closed') }
+    if (a === 'hold') { if (!val('wm-hn')) err(tx('ใส่เหตุผล', 'Enter a reason')); t.holdNote = val('wm-hn'); t.status = 'On Hold'; return tx('พักงาน', 'On hold') }
+    if (a === 'resume') { t.status = t.startedAt ? 'In Progress' : t.respondedAt ? 'Assigned' : 'New'; return tx('ทำงานต่อ', 'Resumed') }
+  }
+  window.wrDoM = function (id, a) {
+    const t = D.tickets.find(x => x.id === id); if (!t) return; if (!canEdit('tickets', t)) { denied(); return }
+    try { const m = doAct(t, a); save(); closeSheet(); render(); toast(t.id + ' · ' + m) } catch (e) { if (e.message !== 'wm') { const x = document.getElementById('wm-err'); if (x) x.textContent = e.message } }
+  };
+
+  wrDetail = function (id, act) {
+    const t = D.tickets.find(x => x.id === id); if (!t) return; const can = canEdit('tickets', t), sla = SLA[t.priority] || SLA.P3;
+    const a = act || (can && NEXT[t.status] ? NEXT[t.status][1] : ''), lab = a === 'hold' ? tx('⏸ พักงาน', '⏸ Hold') : NEXT[t.status] && NEXT[t.status][1] === a ? '▶ ' + L(NEXT[t.status][0]) : '';
+    const cur = t.status === 'On Hold' ? -1 : STEP.findIndex(s => s[0] === t.status);
+    const step = (s, k) => { const v = t[s[2]], done = !!v && (t.status === 'Closed' || k <= cur || (cur < 0 && !!v)); return '<div style="--tc:' + (done ? 'var(--green)' : k === cur + 1 && cur >= 0 ? 'var(--sky)' : 'var(--color-neutral-300)') + '"><b>' + L(s[1]) + '</b> <span style="color:var(--color-neutral-700)">' + (v ? fmtDT(String(v)) : '—') + '</span></div>' };
+    const parts = partsOf(t.id), cost = (+t.laborCost || 0) + (+t.otherCost || 0);
+    const kv = (k, v) => v ? '<dt>' + k + '</dt><dd>' + v + '</dd>' : '';
+    const form = a && can ? actForm(t, a) : '';
+    openSheet('<div class="sheet-h"><div><div class="top" style="display:flex;gap:6px;flex-wrap:wrap"><span class="tag-id">' + t.id + '</span>' + badge(t.priority) + badge(t.status) + '</div><h3 style="margin-top:6px">' + esc(t.desc) + '</h3></div><button class="btn btn-sm" onclick="closeSheet()" aria-label="close">✕</button></div>'
+      + '<div class="stack"><dl class="kv"><dt>Service</dt><dd>' + (typeof mchip === 'function' ? mchip(t.service) + ' ' : '') + (typeof svcName === 'function' ? svcName(t.service) : esc(t.service)) + '</dd><dt>' + tx('พื้นที่', 'Area') + '</dt><dd>' + esc(t.area) + (t.asset ? ' · <b>' + esc(t.asset) + '</b>' : '') + '</dd><dt>' + tx('หมวด', 'Category') + '</dt><dd>' + esc(t.category) + '</dd><dt>' + tx('ผู้แจ้ง', 'Requester') + '</dt><dd>' + esc(t.requester || '—') + '</dd><dt>' + tx('ช่าง', 'Technician') + '</dt><dd>' + esc(t.assignee || '—') + '</dd><dt>SLA</dt><dd>' + (typeof slaBadge === 'function' ? slaBadge(t) : '') + ' <span style="font-size:12.5px;color:var(--color-neutral-700)">' + tx('ตอบรับ ', 'Respond ') + fmtDur(sla.r) + ' · ' + tx('แก้ไข ', 'Resolve ') + fmtDur(sla.f) + '</span></dd>'
+      + kv(tx('สาเหตุ / แก้ไข', 'Cause / action'), t.cause || t.action ? esc(t.cause || '—') + ' · ' + esc(t.action || '') : '')
+      + kv(tx('ค่าใช้จ่าย', 'Cost'), t.completedAt ? '฿' + fmtN(Math.round(cost)) + ' <span style="font-size:12.5px;color:var(--color-neutral-700)">(' + tx('แรง ', 'labor ') + fmtN(+t.laborCost || 0) + ' · ' + tx('อื่น ', 'other ') + fmtN(+t.otherCost || 0) + (t.laborHrs ? ' · ' + t.laborHrs + ' ' + tx('ชม.', 'h') : '') + ')</span>' : '')
+      + kv(tx('อะไหล่', 'Parts'), parts.map(p => esc(p.item) + ' × ' + fmtN(p.qty)).join(', '))
+      + kv(tx('ประเมิน', 'Rating'), t.rating ? '<span style="color:#EAB308">' + '★'.repeat(+t.rating) + '</span> ' + esc(t.evalNote || '') : '')
+      + kv(tx('ลายเซ็น', 'Signatures'), t.sigTech || t.sigApprove ? '<span class="sig-row">' + sigImg(t.sigTech, tx('ช่าง: ', 'Tech: ') + esc(t.doneBy || '')) + sigImg(t.sigApprove, tx('อนุมัติ: ', 'Approved: ') + esc(t.approvedBy || '')) + '</span>' : '')
+      + '</dl><div class="timeline">' + STEP.map(step).join('') + '</div>'
+      + (t.status === 'On Hold' ? '<div class="blueprint pad" style="border-left:4px solid var(--yellow)">⏸ ' + tx('พักงาน: ', 'On hold: ') + esc(t.holdNote || '') + '</div>' : '')
+      + (form || (a === 'resume' && can) ? '<form onsubmit="event.preventDefault();wrDoM(\'' + t.id + '\',\'' + a + '\')"><div style="font-weight:700;margin:4px 0 8px">' + tx('ขั้นถัดไป: ', 'Next: ') + lab + '</div><div class="form-grid">' + form + '</div><div class="ferr" id="wm-err"></div><button type="submit" class="btn btn-primary btn-block">' + lab + '</button></form>' : '')
+      + '<div style="display:flex;gap:8px;flex-wrap:wrap">' + (can && ['Assigned', 'In Progress'].includes(t.status) && a !== 'hold' ? '<button class="btn" onclick="wrDetail(\'' + t.id + '\',\'hold\')">⏸ ' + tx('พักงาน', 'Hold') + '</button>' : '') + (a === 'hold' ? '<button class="btn" onclick="wrDetail(\'' + t.id + '\')">← ' + tx('กลับ', 'Back') + '</button>' : '')
+      + '<button class="btn" onclick="openForm2(\'tickets\',\'' + t.id + '\')">' + (can ? '✎ ' + tx('แก้ไขข้อมูลแจ้งงาน', 'Edit request') : '👁 ' + tx('รายละเอียด', 'Details')) + '</button></div></div>');
+    if (form.indexOf('wm-sg') >= 0) sigInit('wm-sg');
+  };
+  advanceM = function (id) { wrDetail(id) };
+  const _card = wrCard;
+  wrCard = function (t) {
+    const S = SVC[t.service] || {}, nx = canEdit('tickets', t) && NEXT[t.status];
+    const i = t.status === 'On Hold' ? -1 : STEP.findIndex(s => s[0] === t.status);
+    const dots = '<span style="display:inline-flex;gap:3px;margin-right:6px">' + STEP.map((s, k) => '<i style="width:8px;height:8px;border-radius:50%;background:' + (t.status === 'On Hold' ? (t[s[2]] ? 'var(--yellow)' : 'var(--color-neutral-300)') : k <= i ? 'var(--green)' : 'var(--color-neutral-300)') + '"></i>').join('') + '</span>';
+    return '<div class="blueprint tap rec" style="--bc:' + S.c + '" role="button" tabindex="0" onclick="wrDetail(\'' + t.id + '\')"><div class="top"><span class="tag-id">' + t.id + '</span>' + badge(t.priority) + (typeof mchip === 'function' ? mchip(t.service) : '') + '<span style="margin-left:auto">' + badge(t.status) + '</span></div>'
+      + '<div class="t">' + esc(t.desc) + '</div><div class="m">' + esc(t.area) + ' · ' + esc(t.category) + ' · ' + fmtDT(t.date) + '</div>'
+      + '<div class="top" style="justify-content:space-between">' + (typeof slaBadge === 'function' ? slaBadge(t) : '') + '<span class="m">' + dots + (t.assignee ? '👤 ' + esc(t.assignee) : tx('ยังไม่มีผู้รับงาน', 'Unassigned')) + '</span></div>'
+      + (nx ? '<div class="acts"><button class="btn btn-ok btn-sm" onclick="event.stopPropagation();wrDetail(\'' + t.id + '\')">▶ ' + L(nx[0]) + '</button></div>' : '') + '</div>';
+  };
+})();
 </script>
 </body>
 </html>
