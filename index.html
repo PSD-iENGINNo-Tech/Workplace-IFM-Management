@@ -4654,6 +4654,7 @@ else setTimeout(()=>syncBoot(()=>{buildChrome();render()}),50);
     pm: v => D.pm.filter(p => p.service === v && ((p.status === 'Planned' && p.dueDate <= addD(todayS, 7)) || (p.status === 'Done' && p.doneAt && !p.approvedAt))).length, ma: v => { try { return (D.maContract || []).map(SCH.maContract.derive).filter(x => x.status !== 'Active' || x._behind).length } catch (e) { return 0 } } };
   const TIP = { asset: 'อุปกรณ์ Down / Warning', wr: 'งานแจ้งใหม่ รอรับงาน', om: 'ทดสอบเลยกำหนด + Log ผิดปกติ 24 ชม.', pm: 'PM ครบกำหนดใน 7 วัน / เลยกำหนด + รออนุมัติ', ma: 'สัญญาใกล้หมด / ผู้รับจ้างเข้า PM ช้ากว่าแผน' };
   const _tabs = tabs; tabs = function (vid, list) {
+    if (vid === 'eng' && VIEWS.esg_energy) list = list.filter(t => t.k !== 'util');   /* Utilities ย้ายไป ESG › Energy Monitor */
     if (list.some(t => t.k === 'asset') && list.some(t => t.k === 'wr')) { const a = ORD.map(k => list.find(t => t.k === k)).filter(Boolean), b = list.filter(t => !ORD.includes(t.k));
       list = a.concat(b).map(t => { if (!LB[t.k]) return t; let n = 0; try { n = CNT[t.k](vid) } catch (e) { } return Object.assign({}, t, { l: `${LB[t.k][0]}<span class="tab-code">_${LB[t.k][1]}</span>${n ? `<span class="tab-cnt" title="${TIP[t.k]}">${n}</span>` : ''}` }) }) }
     list = list.map(t => t.k === 'wr' && SVC[vid] ? Object.assign({}, t, { h: () => wrPage(vid) }) : t.k === 'pm' && SVC[vid] && D.pm.some(p => p.service === vid || ['eng', 'fac'].includes(vid)) ? Object.assign({}, t, { h: () => pmPage(vid) }) : t);
@@ -4925,7 +4926,7 @@ else setTimeout(()=>syncBoot(()=>{buildChrome();render()}),50);
   VIEWS.esg_energy = () => {
     const c = CF(), ms = months(24), M = mtr(ms), a = sqm(), cur = M.slice(12), prv = M.slice(0, 12), k1 = sum(cur, x => +x.elec || 0), k0 = sum(prv, x => +x.elec || 0), w1 = sum(cur, x => +x.water || 0), w0 = sum(prv, x => +x.water || 0), last = cur.filter(x => x.elec).pop() || {};
     const ch = (v1, v0) => v0 ? `${v1 <= v0 ? '▼' : '▲'} ${Math.abs(Math.round((v1 - v0) / v0 * 100))}% เทียบปีก่อน` : 'ไม่มีข้อมูลปีก่อน';
-    return sec('⚡', 'Energy Monitor', 'ไฟฟ้า · น้ำ · ก๊าซ จากมิเตอร์รายเดือน (Engineering › Utilities) — เทียบปีต่อปี', gear())
+    return sec('⚡', 'Energy Monitor', 'ไฟฟ้า · น้ำ · ก๊าซ จากมิเตอร์รายเดือน (บันทึกที่ตารางด้านล่าง) — เทียบปีต่อปี', gear())
       + `<div class="kpi-grid">${kpi('ไฟฟ้า 12 เดือน', fmtN(Math.round(k1)) + '<small> kWh</small>', ch(k1, k0), k0 && k1 > k0 ? 'var(--red)' : 'var(--green)')}${kpi('ค่าไฟ 12 เดือน', B(k1 * c.tElec), '฿' + c.tElec + ' / kWh', 'var(--orange)')}${kpi('EUI', a ? (k1 / a).toFixed(1) : '—', 'kWh/m²/ปี · เป้า ≤ ' + c.euiT, a && k1 / a <= c.euiT ? 'var(--green)' : 'var(--orange)')}${kpi('น้ำ 12 เดือน', fmtN(Math.round(w1)) + '<small> m³</small>', ch(w1, w0), w0 && w1 > w0 ? 'var(--red)' : 'var(--blue)')}${kpi('เดือนล่าสุด', last.month ? ML(last.month) : '—', last.elec ? fmtN(last.elec) + ' kWh · ' + fmtN(last.water || 0) + ' m³' : 'ยังไม่บันทึก', 'var(--purple)')}</div>`
       + `<div class="grid-2">${card('ไฟฟ้า (kWh) — ปีนี้ vs ปีก่อน', chartBox('esE1', () => ({ type: 'bar', data: { labels: ms.slice(12).map(ML), datasets: [{ label: '12 เดือนล่าสุด', data: cur.map(x => +x.elec || 0), backgroundColor: '#F97316', borderRadius: 4 }, { type: 'line', label: 'ปีก่อน', data: prv.map(x => +x.elec || null), borderColor: '#8B949E', borderDash: [5, 4], spanGaps: true }] }, options: axOpts() }), 260))}${card('น้ำ (m³) — ปีนี้ vs ปีก่อน', chartBox('esE2', () => ({ type: 'bar', data: { labels: ms.slice(12).map(ML), datasets: [{ label: '12 เดือนล่าสุด', data: cur.map(x => +x.water || 0), backgroundColor: '#3B82F6', borderRadius: 4 }, { type: 'line', label: 'ปีก่อน', data: prv.map(x => +x.water || null), borderColor: '#8B949E', borderDash: [5, 4], spanGaps: true }] }, options: axOpts() }), 260))}</div>`
       + card('บันทึกมิเตอร์รายเดือน', tbl('meters', { key: 'esg' }));
@@ -5027,18 +5028,24 @@ else setTimeout(()=>syncBoot(()=>{buildChrome();render()}),50);
   window.wpfSys = function () {
     const R = costRows(), y = yr(), ytd = sum(R.filter(r => r.m.slice(0, 4) === y), r => r.amt), bud = sum(D.budget.filter(b => String(b.year) === y && b.kind !== 'CAPEX'), b => +b.amount || 0), el = +todayS.slice(5, 7);
     const co = carbon(months(12)), t = sum(co, x => x.s1 + x.s2 + x.s3), dv = div12(), ce = (D.certs || []).map(certSt), bad = ce.filter(s => s !== 'Valid').length;
-    const tile = (v, ic, n, val, sub, col) => { const g = v.split('_')[0], on = v !== 'qshe' && String(WPF.mod || '').indexOf(g + '_') === 0; return `<button class="wpf-sys ${on ? 'on' : ''}" style="--sc:${col}" onclick="${v === 'qshe' ? 'qsheOpen()' : `wpfGrp('${g}')`}"><span class="wpf-sic">${ic}</span><span class="wpf-sn"><b>${n}</b><small>${sub}</small></span><span class="wpf-sv">${val}</span><span class="wpf-sgo">${v === 'qshe' ? '↗' : '›'}</span></button>` };
+    const tile = (v, ic, n, val, sub, col) => { const g = v.split('_')[0], on = v !== 'qshe' && grpOf(WPF.mod) === g; return `<button class="wpf-sys ${on ? 'on' : ''}" style="--sc:${col}" onclick="${v === 'qshe' ? 'qsheOpen()' : `wpfGrp('${g}')`}"><span class="wpf-sic">${ic}</span><span class="wpf-sn"><b>${n}</b><small>${sub}</small></span><span class="wpf-sv">${val}</span><span class="wpf-sgo">${v === 'qshe' ? '↗' : '›'}</span></button>` };
     return `<div class="wpf-sh">🧭 ระบบบริหาร<small>คลิกเพื่อเปิด</small></div><div class="wpf-slist">
       ${tile('qshe', '🛡', 'Quality & Risk', 'QSHE', 'QSHE Management', '#EF4444')}
       ${tile('ce_budget', '💰', 'Cost Efficiency', bud ? Math.round(ytd / bud * 100) + '%' : B(ytd).replace('฿', '฿'), bud ? 'ใช้งบ YTD ' + B(ytd) : 'ค่าใช้จ่าย YTD', '#F59E0B')}
       ${tile('esg_kpi', '🌱', 'ESG', fmtN(Math.round(t)) + '<small> t</small>', 'CO₂e 12 ด.' + (dv.d != null ? ' · รีไซเคิล ' + Math.round(dv.d) + '%' : ''), '#22C55E')}
       ${tile('sa_cal', '🎓', 'Staff Academy', bad ? '⚠' + bad : '✓', bad ? 'ใบรับรองหมด/ใกล้หมด ' + bad : 'ใบรับรองครบ', '#3B82F6')}</div>`;
   };
+  window.wpfMg = function () {
+    let sla = null, low = 0, val = 0; try { sla = typeof slaPct === 'function' ? slaPct() : null } catch (e) { } try { if (typeof invCalc === 'function') { const xs = Object.values(invCalc().it); low = xs.filter(x => x.status === 'ต่ำกว่า ROP' || x.status === 'หมดสต็อก').length; val = sum(xs, x => x.value) } } catch (e) { }
+    const t = (k, ic, n, v, sub, col) => `<button class="wpf-sys ${WPF.mod === k ? 'on' : ''}" style="--sc:${col}" onclick="wpfGrp('mg','${k}')"><span class="wpf-sic">${ic}</span><span class="wpf-sn"><b>${n}</b><small>${sub}</small></span><span class="wpf-sv">${v}</span><span class="wpf-sgo">›</span></button>`;
+    return `<div class="wpf-sh">🗂 Management<small>คลิกเพื่อดูข้อมูล</small></div><div class="wpf-slist">${t('kpi', '🎯', 'SLA & KPIs', sla == null ? '—' : sla + '%', 'SLA งานแจ้งซ่อม · Scorecard', sla == null || sla >= 90 ? '#22C55E' : '#F97316')}${t('inventory', '📦', 'Inventory Control', low ? '⚠' + low : '✓', low ? 'ต่ำกว่า ROP / หมด ' + low + ' รายการ' : 'มูลค่าคงคลัง ' + B(val), low ? '#F97316' : '#14B8A6')}</div>`;
+  };
   /* ── เปิด Cost / ESG / Academy ในพื้นที่หลักของหน้า 3D (ไม่ต้องไปหลังบ้าน) ── */
-  const GRP = { ce: ['Cost Efficiency', '💰', '#F59E0B', G[1][1]], esg: ['ESG', '🌱', '#22C55E', G[2][1]], sa: ['Staff Academy', '🎓', '#3B82F6', G[3][1]] };
-  window.wpfGrp = function (g) { const L = GRP[g][3]; if (String(WPF.mod || '').indexOf(g + '_') === 0) { WPF.mod = null; render() } else wpfModOpen(L[0][0]) };
+  const GRP = { ce: ['Cost Efficiency', '💰', '#F59E0B', G[1][1]], esg: ['ESG', '🌱', '#22C55E', G[2][1]], sa: ['Staff Academy', '🎓', '#3B82F6', G[3][1]], mg: ['Management', '🗂', '#A855F7', [['kpi', '🎯', 'SLA & KPIs', 'Scorecard'], ['inventory', '📦', 'Inventory Control', 'คลังอะไหล่']]] };
+  const grpOf = k => Object.keys(GRP).find(g => GRP[g][3].some(it => it[0] === k));
+  window.wpfGrp = function (g, k) { const L = GRP[g][3]; if (k ? WPF.mod === k : grpOf(WPF.mod) === g) { WPF.mod = null; render() } else { WPF.mod = k || L[0][0]; render(); const m = document.querySelector('.wpf-main'); if (m) m.scrollTop = 0 } };
   if (typeof wpfMod === 'function') { const _m = wpfMod; wpfMod = function () {
-    const k = WPF.mod, g = GRP[String(k).split('_')[0]]; if (!g || !g[3].some(it => it[0] === k)) return _m.apply(this, arguments);
+    const k = WPF.mod, g = GRP[grpOf(k)]; if (!g) return _m.apply(this, arguments);
     let h = ''; try { h = VIEWS[k]() } catch (e) { h = `<div class="au-err">❌ ${esc(e.message)}</div>` }
     return `<div class="wpf-modbar" style="--sc:${g[2]}"><button class="wpf-modx" onclick="wpfModClose()">← 🏙 กลับหน้า 3D</button>
      <div class="wpf-modt"><span>${g[1]}</span><b>${g[0]}</b></div>
@@ -5048,7 +5055,7 @@ else setTimeout(()=>syncBoot(()=>{buildChrome();render()}),50);
     const _svc = wpfSvc; wpfSvc = function () { return '' }; window.wpfSvcL = _svc;
     VIEWS.front = () => { Q.push(() => { BCS.mount(); iotRefreshUI(); const s = document.getElementById('sync-pill'), w = document.getElementById('wpf-sync'); if (s && w && !s.hidden) { w.textContent = s.textContent; w.className = 'wpf-sync ' + s.className.replace('sync-pill', '') } });
       const mod = WPF.mod && typeof wpfModOk === 'function' && wpfModOk();
-      return `<div class="wpf">${wpfTop()}<div class="wpf-body wpf3"><aside class="wpf-left"><div class="wpf-lsys">${wpfSys()}</div><div class="wpf-lsvc">${_svc()}</div></aside><section class="wpf-main ${mod ? 'wpf-modon' : ''}">${mod ? wpfMod() : BCS.html('desk')}</section><aside class="wpf-side">${wpfSide()}</aside></div></div>` };
+      return `<div class="wpf">${wpfTop()}<div class="wpf-body wpf3"><aside class="wpf-left"><div class="wpf-lsys">${wpfSys()}</div><div class="wpf-lsvc">${_svc()}</div><div class="wpf-lmg">${wpfMg()}</div></aside><section class="wpf-main ${mod ? 'wpf-modon' : ''}">${mod ? wpfMod() : BCS.html('desk')}</section><aside class="wpf-side">${wpfSide()}</aside></div></div>` };
   }
   const st = document.createElement('style');
   st.textContent = `.mg-bar{height:7px;background:var(--bg3,rgba(127,127,127,.15));border-radius:4px;overflow:hidden;margin-bottom:2px}.mg-bar i{display:block;height:100%;border-radius:4px}
@@ -5060,7 +5067,7 @@ else setTimeout(()=>syncBoot(()=>{buildChrome();render()}),50);
   .ex-q{border:1px solid var(--border);border-radius:10px;padding:10px 12px;display:flex!important;flex-direction:column;gap:6px}.ex-q label{display:flex;gap:8px;align-items:center;font-size:13.5px;cursor:pointer}
   .tab-code{opacity:.55;font-size:.85em;font-weight:600;margin-left:1px}.tab-cnt{display:inline-block;min-width:18px;height:18px;line-height:18px;padding:0 5px;margin-left:6px;border-radius:9px;background:var(--red);color:#fff;font-size:11px;font-weight:700;text-align:center;vertical-align:1px}
   .mg-tabs{flex-wrap:wrap;overflow:visible!important}.mg-tabs button span{display:inline!important;margin-left:4px;font-size:12px}.mg-tabs button{width:auto!important;padding:4px 10px!important}
-  .wpf-body.wpf3{grid-template-columns:290px minmax(0,1fr) 340px}.wpf-left{border-right:1px solid var(--border);display:flex;flex-direction:column;min-height:0;background:var(--card,var(--bg))}.wpf-lsys{flex:0 0 auto;border-bottom:1px solid var(--border);padding-bottom:6px}.wpf-lsvc{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}.wpf-lsvc .wpf-slist{flex:1;overflow:auto}
+  .wpf-body.wpf3{grid-template-columns:290px minmax(0,1fr) 340px}.wpf-left{border-right:1px solid var(--border);display:flex;flex-direction:column;min-height:0;background:var(--card,var(--bg))}.wpf-lsys{flex:0 0 auto;border-bottom:1px solid var(--border);padding-bottom:6px}.wpf-lsvc{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}.wpf-lmg{flex:0 0 auto;border-top:1px solid var(--border);padding-bottom:6px}.wpf-lsvc .wpf-slist{flex:1;overflow:auto}
   .wpf-side .wpf-sec2:empty{display:none}.wpf-side .wpf-sec1{flex:1 1 auto}
   .wpf-sys{display:flex;align-items:center;gap:9px;width:100%;text-align:left;background:var(--bg2);border:1px solid var(--border);border-left:4px solid var(--sc);border-radius:10px;padding:7px 10px;margin:0 0 6px;cursor:pointer;color:var(--text);font-family:inherit}.wpf-sys:hover,.wpf-sys.on{border-color:var(--sc)}.wpf-sys.on{background:color-mix(in srgb,var(--sc) 16%,var(--bg2))}.wpf-sys .wpf-sv{font-weight:800;font-size:14px;color:var(--sc);white-space:nowrap}.wpf-sys .wpf-sv small{font-size:10px}
   @media(max-width:1300px){.wpf-body.wpf3{grid-template-columns:260px minmax(0,1fr) 300px}}@media(max-width:1100px){.wpf-body.wpf3{grid-template-columns:1fr}.wpf-left{border-right:0;border-bottom:1px solid var(--border)}}`;
