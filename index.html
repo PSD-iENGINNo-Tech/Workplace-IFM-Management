@@ -1879,7 +1879,7 @@ const SYNC={busy:false,pulling:false,t:null,status:'off',msg:'',last:null,again:
 const SYNC_CFG_KEYS=['_v','site','created','hist','svcOff','targetOv','modCfg','bldg','siteInfo'];
 const SYNC_ENTS=()=>Object.keys(SCH).filter(k=>Array.isArray(D[k]));
 /* ── ค่าคงที่ของระบบ (แก้ที่นี่ที่เดียว) ── */
-const IFM_GAS_URL='https://script.google.com/macros/s/AKfycbyPneBtbzqOq65ycdxK2Gqz8snvcKaz2WTvtSz3OQ6guSWuZ0RkHsbPjWT9lrhJ2J2G/exec';   // ← ใส่ Web App URL (…/exec) ของ Apps Script บัญชีบริษัท · ใส่แล้วผู้ใช้ไม่ต้องกรอก URL เอง และเปลี่ยนผ่านลิงก์ไม่ได้
+const IFM_GAS_URL='';   // ← ใส่ Web App URL (…/exec) ของ Apps Script บัญชีบริษัท · ใส่แล้วผู้ใช้ไม่ต้องกรอก URL เอง และเปลี่ยนผ่านลิงก์ไม่ได้
 const VRF_URL='https://psd-ienginno-tech.github.io/SLS-VRF-Plant-Management/';
 /* ปุ่ม 3D VRF: ขอบัตรผ่าน (60 วินาที ใช้ครั้งเดียว) → เปิด VRF แท็บใหม่โดยไม่ต้องขอ OTP ซ้ำ · ขอไม่ได้ = เปิดหน้า login ปกติ */
 async function openVRF(ev){if(ev&&ev.preventDefault)ev.preventDefault();const w=window.open('about:blank','_blank');let url=VRF_URL;
@@ -4183,6 +4183,222 @@ function wpFlTag(fid){const l=String(wpFlLabel(fid));return l==='S'||/^R(oof)?$/
 applyTheme();authBoot();load();buildChrome();renderUser();if(!me())showLogin();
 else setTimeout(()=>syncBoot(()=>{buildChrome();render()}),50);
 (function(){const h=(location.hash||'').slice(1);CUR=viewOk(h)?h:'front';render()})();
+</script>
+<style>.inv-wrap{display:grid;grid-template-columns:220px minmax(0,1fr);gap:16px;align-items:start}.inv-nav{display:flex;flex-direction:column;gap:4px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:8px;position:sticky;top:70px}.inv-nav button{text-align:left;border:0;background:none;color:var(--text2);padding:9px 12px;border-radius:9px;cursor:pointer;font:inherit;font-size:13px;display:flex;align-items:center;gap:6px}.inv-nav button:hover{background:var(--bg3,rgba(255,255,255,.04));color:var(--text)}.inv-nav button.on{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--text);font-weight:700;box-shadow:inset 3px 0 0 var(--accent)}.inv-dot{margin-left:auto;background:var(--red);color:#fff;border-radius:9px;padding:0 6px;font-size:11px}.inv-body>.card{margin-bottom:16px}@media(max-width:900px){.inv-wrap{grid-template-columns:1fr}.inv-nav{position:static;flex-direction:row;flex-wrap:wrap}}</style><script>/* ═══════════ V2.7 · Inventory Control (Management) — คลังอะไหล่ / วัสดุ ═══════════
+   ต่อยอดจาก TKO iMATOMs Reliability · Inventory — รับเข้า (FIFO) · เบิกจ่าย (WR / PM / MA) · ROP · มูลค่าคงเหลือ · Dead stock
+   ตาราง (ซิงก์ Google Sheets + Excel อัตโนมัติ):
+     invItems = ทะเบียนอะไหล่ (ยอดยกมา opening ณ openDate)
+     invTx    = รายการเคลื่อนไหว (รับเข้า · เบิกจ่าย · คืนคลัง · ปรับยอด · ขาดสต็อก) — เพิ่มอย่างเดียว ไม่แก้ย้อนหลัง
+   ยอดคงเหลือ / มูลค่า / FIFO คำนวณจากการไล่รายการ (replay) ทุกครั้ง → หลายเครื่องบันทึกพร้อมกันได้โดยยอดไม่ทับกัน */
+(function () {
+  if (typeof SCH !== 'object' || typeof VIEWS !== 'object') return;
+  const TX_T = ['รับเข้า', 'เบิกจ่าย', 'คืนคลัง', 'ปรับยอด', 'ขาดสต็อก'];
+  const INV0 = { cats: ['อะไหล่ระบบปรับอากาศ (VRF / HVAC)', 'อะไหล่ระบบไฟฟ้า', 'อะไหล่ระบบประปา / สุขาภิบาล', 'อะไหล่ระบบดับเพลิง', 'อะไหล่ลิฟต์ / บันไดเลื่อน', 'น้ำมัน / สารหล่อลื่น / น้ำยา', 'วัสดุสิ้นเปลืองงานช่าง', 'วัสดุงานแม่บ้าน', 'เครื่องมือ'],
+    sys: ['HVAC / Split-VRF', 'Electrical / MDB', 'Generator', 'Plumbing / Water Supply', 'Fire Protection', 'Lift', 'BMS / IoT', 'Access Control & CCTV', 'Building / Civil', 'Housekeeping', 'General'],
+    whs: ['คลังกลาง SLS', 'คลังช่าง Campus A', 'คลังช่าง Campus B', 'คลังช่าง Campus C', 'คลังแม่บ้าน'],
+    units: ['ชิ้น', 'ชุด', 'ตัว', 'อัน', 'เส้น', 'ม้วน', 'เมตร', 'ลิตร', 'แกลลอน', 'ถัง', 'กก.', 'กล่อง', 'แพ็ค', 'ขวด', 'หลอด'],
+    deadDays: 180, slowDays: 90, useDays: 90, safety: 1.5, leadDef: 14 };
+  const ICFG = () => { const m = (D.modCfg && D.modCfg.inv) || {}; return Object.assign({}, INV0, m.set || {}, { cats: (m.lists && m.lists.cats) || INV0.cats, whs: (m.lists && m.lists.whs) || INV0.whs }) };
+  Object.assign(BC, { 'เพียงพอ': 'green', 'ต่ำกว่า ROP': 'orange', 'หมดสต็อก': 'red', 'ไม่เคลื่อนไหว': 'gray', 'รับเข้า': 'green', 'เบิกจ่าย': 'red', 'คืนคลัง': 'teal', 'ปรับยอด': 'purple', 'ขาดสต็อก': 'yellow', A: 'red', B: 'yellow', C: 'gray' });
+
+  SCH.invItems = { label: 'อะไหล่ / วัสดุคงคลัง', pfx: 'PRT', l4: 1, fields: [
+    { k: 'name', l: 'ชื่ออะไหล่ / วัสดุ', t: 'text', req: 1, full: 1 },
+    { k: 'category', l: 'หมวด', t: 'select', o: () => ICFG().cats, req: 1 }, { k: 'system', l: 'ระบบที่ใช้', t: 'select', o: () => INV0.sys },
+    { k: 'service', l: 'Service เจ้าของ', t: 'select', o: SVCO, def: 'eng' }, { k: 'spec', l: 'สเปก / รุ่น / Part No. ผู้ผลิต', t: 'text', full: 1 },
+    { k: 'warehouse', l: 'คลัง', t: 'select', o: () => ICFG().whs, req: 1, def: () => ICFG().whs[0] }, { k: 'bin', l: 'ตำแหน่งเก็บ (Bin / ชั้นวาง)', t: 'text' },
+    { k: 'unit', l: 'หน่วย', t: 'select', o: () => INV0.units, req: 1, def: 'ชิ้น' }, { k: 'crit', l: 'ความสำคัญ (A/B/C)', t: 'select', o: ['A', 'B', 'C'], def: 'B' },
+    { k: 'rop', l: 'จุดสั่งซื้อ ROP', t: 'number', def: 2, min: 0 }, { k: 'eoq', l: 'ปริมาณสั่งซื้อ EOQ', t: 'number', def: 5, min: 0 },
+    { k: 'leadDays', l: 'Lead time (วัน)', t: 'number', def: 14, min: 0 }, { k: 'price', l: 'ราคามาตรฐาน / หน่วย (฿)', t: 'number', def: 0, min: 0 },
+    { k: 'opening', l: 'ยอดยกมา (จำนวน)', t: 'number', def: 0, min: 0 }, { k: 'openDate', l: 'วันที่ยอดยกมา', t: 'date', def: () => todayS },
+    { k: 'vendor', l: 'ผู้ขาย / Supplier', t: 'text' }, { k: 'useFor', l: 'ใช้กับอุปกรณ์ (Asset / รหัส VRF)', t: 'text', full: 1 }, { k: 'note', l: 'หมายเหตุ', t: 'text', full: 1 }],
+    cols: ['id', 'name', 'warehouse', '_qty', 'unit', 'rop', 'status', '_fifo', '_value', '_lastOut'], colL: { _qty: 'คงเหลือ', status: 'สถานะ', _fifo: 'ต้นทุน/หน่วย (FIFO)', _value: 'มูลค่าคงเหลือ', _lastOut: 'จ่ายล่าสุด', rop: 'ROP' },
+    derive: r => { const x = invCalc().it[r.id] || {}; return Object.assign({}, r, { _qty: fmtN(x.qty || 0), status: x.status || '', _status: x.status || '', _fifo: fmtN(x.qty ? Math.round(x.value / x.qty * 100) / 100 : +r.price || 0), _value: '฿' + fmtN(Math.round(x.value || 0)), _lastOut: x.lastOut ? fmtD(x.lastOut) : '—' }) },
+    sort: (a, b) => String(a.id).localeCompare(String(b.id)) };
+  SCH.invTx = { label: 'รายการรับ-จ่ายคลัง', pfx: 'IVT', l4: 1, fields: [
+    { k: 'date', l: 'วันที่', t: 'date', req: 1, def: () => todayS }, { k: 'type', l: 'ประเภท', t: 'select', o: TX_T, req: 1 },
+    { k: 'item', l: 'รหัสอะไหล่', t: 'select', o: () => D.invItems.map(x => [x.id, x.id + ' — ' + x.name]), req: 1 }, { k: 'qty', l: 'จำนวน (ปรับยอดใส่ +/−)', t: 'number', req: 1 },
+    { k: 'unitCost', l: 'ราคา / หน่วย (รับเข้า)', t: 'number' }, { k: 'refType', l: 'อ้างอิง', t: 'select', o: ['PO', 'WR', 'PM', 'MA', 'อื่น ๆ'] }, { k: 'ref', l: 'เลขที่อ้างอิง (PO / WR / PM)', t: 'text' },
+    { k: 'asset', l: 'อุปกรณ์ที่ใช้ (Asset / รหัส VRF)', t: 'text' }, { k: 'area', l: 'พื้นที่', t: 'select', o: () => [''].concat(AREAS()) }, { k: 'person', l: 'ผู้รับ / ผู้เบิก', t: 'text' }, { k: 'note', l: 'หมายเหตุ', t: 'text', full: 1 }],
+    cols: ['id', 'date', 'type', 'item', 'qty', 'unitCost', 'ref', 'asset', 'person'], sort: (a, b) => String(b.date).localeCompare(String(a.date)) || String(b.id).localeCompare(String(a.id)) };
+  ['invItems', 'invTx'].forEach(k => { if (typeof ST_ENTS !== 'undefined' && k === 'invItems') ST_ENTS.push(k); if (typeof TX_ENTS !== 'undefined' && k === 'invTx') TX_ENTS.push(k) });
+
+  /* ── คำนวณคลัง: ไล่รายการตามวันที่ → ยอดคงเหลือ, lot FIFO, ต้นทุนเบิกจ่าย ── */
+  let _ck = '', _cv = null;
+  function invCalc() {
+    const items = D.invItems || [], tx = D.invTx || [], key = items.length + '|' + tx.length + '|' + (items[0] && items[0].id) + '|' + (tx[0] && tx[0].id) + '|' + JSON.stringify(D.modCfg && D.modCfg.inv || 0) + todayS;
+    if (_ck === key && _cv) return _cv;
+    const C = ICFG(), it = {}, cost = {}, mon = {};
+    items.forEach(r => { const q = +r.opening || 0; it[r.id] = { r, qty: q, lots: q > 0 ? [{ d: r.openDate || '', q, c: +r.price || 0 }] : [], value: 0, lastIn: r.openDate || '', lastOut: '', outQ: 0, outN: 0, outV: 0, shortN: 0, reqN: 0, out90: 0, first: r.openDate || todayS } });
+    const tl = tx.filter(t => it[t.item]).slice().sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.id).localeCompare(String(b.id)));
+    const take = (x, q) => { let need = q, amt = 0; while (need > 0 && x.lots.length) { const l = x.lots[0], u = Math.min(need, l.q); amt += u * l.c; l.q -= u; need -= u; if (l.q <= 1e-9) x.lots.shift() } x.qty -= (q - need); return { amt, got: q - need } };
+    const lastCost = x => x.lots.length ? x.lots[x.lots.length - 1].c : +x.r.price || 0;
+    const M = d => String(d || '').slice(0, 7);
+    tl.forEach(t => {
+      const x = it[t.item], q = Math.abs(+t.qty || 0), m = M(t.date); mon[m] = mon[m] || { in: 0, out: 0, adj: 0 };
+      if (t.type === 'รับเข้า' || t.type === 'คืนคลัง') { const c = t.unitCost !== '' && t.unitCost != null && +t.unitCost >= 0 && String(t.unitCost) !== '' ? +t.unitCost : lastCost(x); x.lots.push({ d: t.date, q, c }); x.qty += q; mon[m].in += q * c; if (t.type === 'รับเข้า') x.lastIn = t.date; cost[t.id] = q * c }
+      else if (t.type === 'เบิกจ่าย') { x.reqN++; const r = take(x, q); cost[t.id] = r.amt; mon[m].out += r.amt; x.lastOut = t.date; x.outQ += r.got; x.outN++; x.outV += r.amt; if (r.got < q) x.shortN++; if (dBetween(t.date, todayS) <= C.useDays) x.out90 += r.got }
+      else if (t.type === 'ปรับยอด') { const s = +t.qty || 0; if (s >= 0) { const c = lastCost(x); x.lots.push({ d: t.date, q: s, c }); x.qty += s; mon[m].adj += s * c; cost[t.id] = s * c } else { const r = take(x, -s); mon[m].adj -= r.amt; cost[t.id] = -r.amt } }
+      else if (t.type === 'ขาดสต็อก') { x.reqN++; x.shortN++ }
+    });
+    Object.values(it).forEach(x => {
+      x.value = x.lots.reduce((s, l) => s + l.q * l.c, 0); x.qty = Math.round(x.qty * 1000) / 1000;
+      const r = x.r, rop = +r.rop || 0, ref = x.lastOut || x.lastIn || x.first, idle = ref ? dBetween(ref, todayS) : 0;
+      x.idle = idle; x.dead = x.qty > 0 && idle >= C.deadDays; x.slow = x.qty > 0 && !x.dead && idle >= C.slowDays;
+      x.status = x.qty <= 0 ? 'หมดสต็อก' : x.qty <= rop ? 'ต่ำกว่า ROP' : x.dead ? 'ไม่เคลื่อนไหว' : 'เพียงพอ';
+      x.daily = x.out90 / Math.max(1, C.useDays); const lead = +r.leadDays || C.leadDef;
+      x.ropCalc = Math.ceil(x.daily * lead * C.safety); x.daysLeft = x.daily > 0 ? Math.floor(x.qty / x.daily) : null;
+      x.daysToRop = x.daily > 0 ? Math.max(0, Math.floor((x.qty - rop) / x.daily)) : null;
+      x.orderQty = x.qty <= rop ? Math.max(+r.eoq || 0, rop + (+r.eoq || 0) - x.qty) : 0;
+    });
+    _ck = key; _cv = { it, cost, mon }; return _cv;
+  }
+  window.invCalc = invCalc;
+
+  /* ── seed ตัวอย่าง (โหมดข้อมูลตัวอย่างเท่านั้น) ── */
+  function invSeed() {
+    if (D.invItems.length || D.invTx.length || typeof DMODE !== 'function' || DMODE() !== 'sample') return;
+    const r = rng(BIZK + '-inv-v1'), ri = (a, b) => a + Math.floor(r() * (b - a + 1)), C = INV0, open = addD(todayS, -365);
+    const P = [['แผ่นกรองอากาศ FCU Cassette (ฟิลเตอร์)', 0, 0, 'ชิ้น', 'A', 180, 40, 20, 'VRF ทุกระบบ'], ['น้ำยาแอร์ R410A ถัง 11.3 kg', 0, 0, 'ถัง', 'A', 4200, 3, 2, 'VRF-*'], ['Expansion Valve (EEV) FCU', 0, 0, 'ตัว', 'A', 3800, 2, 2, 'FCU'],
+      ['มอเตอร์พัดลม FCU Cassette', 0, 0, 'ตัว', 'B', 5600, 1, 1, 'FCU'], ['ปั๊มน้ำทิ้ง (Drain pump) FCU', 0, 0, 'ตัว', 'B', 1900, 3, 2, 'FCU'], ['Thermistor / Sensor อุณหภูมิ', 0, 0, 'ตัว', 'B', 450, 4, 5, 'VRF / FCU'],
+      ['Contactor LC1-D25 220V', 1, 1, 'ตัว', 'A', 1250, 3, 4, 'MDB / ตู้ควบคุม'], ['Breaker 1P 16A', 1, 1, 'ตัว', 'B', 180, 10, 10, 'DB ทุกชั้น'], ['หลอด LED T8 18W', 6, 10, 'หลอด', 'C', 95, 40, 60, 'ทุกพื้นที่'],
+      ['ฟลัชวาล์วโถส้วม', 2, 3, 'ชุด', 'B', 2100, 3, 3, 'ห้องน้ำ'], ['ลูกลอยถังเก็บน้ำ 1"', 2, 3, 'ตัว', 'B', 650, 2, 2, 'ถังน้ำ'], ['หัว Sprinkler 68°C', 3, 4, 'หัว', 'A', 320, 10, 12, 'Fire Protection'],
+      ['น้ำมันเครื่อง Generator 15W-40', 5, 2, 'แกลลอน', 'B', 1150, 2, 4, 'Generator'], ['น้ำยาทำความสะอาดพื้น 3.8 L', 7, 9, 'แกลลอน', 'C', 280, 8, 12, 'แม่บ้าน'], ['ถุงขยะดำ 30x40 นิ้ว', 7, 9, 'แพ็ค', 'C', 120, 20, 40, 'แม่บ้าน'],
+      ['ปะเก็นยาง Flange 4" (เลิกใช้)', 2, 3, 'ชิ้น', 'C', 260, 0, 0, 'งานเก่า']];
+    D.invItems = P.map((p, i) => ({ id: 'PRT-' + pad(i + 1, 4), name: p[0], category: C.cats[p[1]], system: p[1] === 0 ? 'HVAC / Split-VRF' : p[1] === 1 || p[1] === 6 ? 'Electrical / MDB' : p[1] === 2 ? 'Plumbing / Water Supply' : p[1] === 3 ? 'Fire Protection' : p[1] === 5 ? 'Generator' : 'Housekeeping',
+      service: p[2] === 9 ? 'hk' : 'eng', spec: '', warehouse: p[2] === 9 ? 'คลังแม่บ้าน' : 'คลังกลาง SLS', bin: 'R' + ri(1, 6) + '-' + ri(1, 4), unit: p[3], crit: p[4], rop: p[6], eoq: p[7], leadDays: ri(7, 30), price: p[5],
+      opening: p[6] ? ri(p[6], p[6] + p[7]) : 24, openDate: i === 15 ? addD(todayS, -420) : open, vendor: ['บริษัท แอร์พาร์ท จำกัด', 'บริษัท ไฟฟ้าซัพพลาย จำกัด', 'ห้างวัสดุช่าง'][i % 3], useFor: p[8], note: '' }));
+    const T = [], add = (o) => T.push(Object.assign({ id: 'IVT-' + pad(T.length + 1, 4), unitCost: '', refType: '', ref: '', asset: '', area: '', person: '', note: '' }, o));
+    const ars = (D.areas || []).map(a => a.name), wr = (D.tickets || []).map(t => t.id), ppl = ['ช่างวิชัย', 'ช่างสมชาย', 'ช่างอนุชา', 'หัวหน้าแม่บ้าน'];
+    const q0 = {}, due = {}; D.invItems.forEach(p => { q0[p.id] = +p.opening || 0 });
+    for (let d = 360; d >= 0; d -= 3) {   // จำลองหน้างาน: เบิกตามใบงาน · ถึง ROP แล้วสั่งซื้อ (EOQ) ของเข้าตาม Lead time · บางรายการยังไม่ได้สั่ง
+      const day = addD(todayS, -d);
+      D.invItems.forEach((p, i) => { if (due[p.id] && due[p.id] <= day) { add({ date: day, type: 'รับเข้า', item: p.id, qty: +p.eoq || 1, unitCost: Math.round(p.price * (0.95 + r() * .15)), refType: 'PO', ref: 'PO-' + day.slice(2, 7).replace('-', '') + '-' + pad(i + 1, 2), person: 'คลังกลาง' }); q0[p.id] += +p.eoq || 1; due[p.id] = 0 } });
+      D.invItems.forEach((p, i) => { if (i === 15 || r() > (p.crit === 'C' ? .35 : .12)) return; const q = Math.max(1, Math.round(ri(1, Math.max(1, Math.ceil((+p.eoq || 2) / 3)))));
+        const ref = r() < .6 && wr.length ? wr[ri(0, wr.length - 1)] : 'PM-' + pad(ri(1, 80), 3), base = { date: day, item: p.id, refType: /^PM/.test(ref) ? 'PM' : 'WR', ref, asset: /VRF|FCU/.test(p.useFor) ? 'VRF-' + ['A1', 'A2', 'B4', 'C5'][ri(0, 3)] + '-F' + ri(1, 3) : p.useFor, area: ars.length ? ars[ri(0, ars.length - 1)] : '', person: ppl[p.service === 'hk' ? 3 : ri(0, 2)] };
+        const got = Math.min(q, q0[p.id]); if (got > 0) { add(Object.assign({ type: 'เบิกจ่าย', qty: got }, base)); q0[p.id] -= got } if (got < q) add(Object.assign({ type: 'ขาดสต็อก', qty: q - got, note: 'ของไม่พอ' }, base));
+        if (q0[p.id] <= (+p.rop || 0) && !due[p.id] && !(d < 45 && i % 4 === 1)) due[p.id] = addD(day, +p.leadDays || 14) });
+    }
+    add({ date: addD(todayS, -12), type: 'ขาดสต็อก', item: 'PRT-0004', qty: 1, refType: 'WR', ref: wr[0] || '', person: 'ช่างวิชัย', note: 'มอเตอร์พัดลมหมด — รอสั่งซื้อ' });
+    D.invTx = T.reverse(); _ck = '';
+  }
+  const _ens = ensureD; ensureD = function () { const r = _ens.apply(this, arguments); if (D) { if (!Array.isArray(D.invItems)) D.invItems = []; if (!Array.isArray(D.invTx)) D.invTx = []; try { invSeed() } catch (e) { } } return r };
+  if (typeof D !== 'undefined' && D) ensureD();
+
+  /* ── เมนู: Management = 3D-iFM Workplace · ข้อมูลอาคาร & สัญญา · Inventory Control · … ── */
+  const ITEM = ['inventory', '📦', 'Inventory Control', 'คลังอะไหล่ / วัสดุ'];
+  const _bn = buildNav; buildNav = function () {
+    const g = NAV.find(x => x[0] === 'Management');
+    if (g) { const L = g[2]; if (!L.some(x => x[0] === 'inventory')) L.push(ITEM); const first = ['ifm3d', 'site', 'inventory'].map(k => L.find(x => x[0] === k)).filter(Boolean); g[2] = first.concat(L.filter(x => !first.includes(x))); }
+    return _bn.apply(this, arguments) };
+  TITLES.inventory = 'Inventory Control';
+
+  /* ── หน้า Inventory Control ── */
+  const TABS = [['ov', '📊 Overview'], ['list', '📋 Inventory List'], ['in', '📥 รับเข้า (FIFO)'], ['out', '📤 เบิกจ่าย'], ['rop', '🔄 ROP & คาดการณ์สั่งซื้อ'], ['perf', '🎯 ประสิทธิภาพจ่ายอะไหล่'], ['mon', '💰 สรุปมูลค่ารายเดือน'], ['dead', '🧊 Dead Stock'], ['hist', '📖 Asset History_Inventory'], ['set', '⚙ Inventory Setting']];
+  const B = n => '฿' + fmtN(Math.round(n || 0));
+  const itName = id => { const x = D.invItems.find(i => i.id === id); return x ? x.name : id };
+  VIEWS.inventory = () => {
+    const c = invCalc(), xs = Object.values(c.it), C = ICFG(), t = UI.tab.inventory || 'ov';
+    const val = sum(xs, x => x.value), low = xs.filter(x => x.status === 'ต่ำกว่า ROP' || x.status === 'หมดสต็อก'), dead = xs.filter(x => x.dead), req = sum(xs, x => x.reqN), sh = sum(xs, x => x.shortN);
+    const fill = req ? Math.round((req - sh) / req * 1000) / 10 : null, rop = low.length;
+    const head = `<div class="sec-head"><div><div class="sec-title">📦 Inventory Control</div><div class="sec-sub">คลังอะไหล่ / วัสดุ · รับเข้า (FIFO) / เบิกจ่าย (WR · PM · MA) · ROP · มูลค่าคงเหลือ · Dead Stock</div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">${canEdit('invTx', null) ? `<button class="btn btn-ghost btn-sm" style="border-color:var(--green);color:var(--green)" onclick="invMove('รับเข้า')">📥 รับเข้าคลัง</button> <button class="btn btn-ghost btn-sm" style="border-color:var(--red);color:var(--red)" onclick="invMove('เบิกจ่าย')">📤 เบิกจ่าย</button> ` : ''}${canEdit('invItems', null) ? `<button class="btn btn-primary btn-sm" onclick="openForm('invItems',null)">＋ เพิ่มรายการอะไหล่</button>` : ''}</div></div>
+      <div class="kpi-grid">${kpi('Total SKUs', xs.length, 'คลัง ' + C.whs.length + ' แห่ง', 'var(--blue)')}${kpi('มูลค่าคงเหลือ (FIFO)', B(val), 'ต้นทุนตาม lot ที่ยังเหลือ', 'var(--green)')}${kpi('ต่ำกว่า ROP / หมด', rop, rop ? 'ต้องสั่งซื้อ' : 'เพียงพอทั้งหมด', rop ? 'var(--red)' : 'var(--green)')}${kpi('Dead Stock (มูลค่า)', B(sum(dead, x => x.value)), dead.length + ' รายการ · ไม่เคลื่อนไหว ≥ ' + C.deadDays + ' วัน', 'var(--yellow)')}${kpi('ความพร้อมจ่ายอะไหล่', fill == null ? '—' : pct(fill), req ? 'เบิก ' + req + ' ครั้ง · ขาด ' + sh : 'ยังไม่มีการเบิก', fill == null ? 'var(--teal)' : fill >= 95 ? 'var(--green)' : fill >= 85 ? 'var(--yellow)' : 'var(--red)')}</div>`;
+    const nav = `<div class="inv-nav">${TABS.map(([k, l]) => `<button class="${k === t ? 'on' : ''}" onclick="UI.tab.inventory='${k}';render()">${l}${k === 'rop' && rop ? ` <span class="inv-dot">${rop}</span>` : ''}</button>`).join('')}</div>`;
+    return head + `<div class="inv-wrap">${nav}<div class="inv-body">${(INV_TAB[t] || INV_TAB.ov)(c, xs, C)}</div></div>`;
+  };
+  const txRows = (L, cols) => `<div class="table-wrap"><table><thead><tr>${cols.map(c => `<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${L.map(r => `<tr>${cols.map(c => `<td>${c[1](r)}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${cols.length}" class="empty">ยังไม่มีรายการ</td></tr>`}</tbody></table></div>`;
+  const C_TX = c => [['เลขที่', r => `<span class="tag">${esc(r.id)}</span>`], ['วันที่', r => fmtD(r.date)], ['ประเภท', r => badge(r.type)], ['อะไหล่', r => `<b>${esc(r.item)}</b> <span style="color:var(--text2)">${esc(itName(r.item))}</span>`], ['จำนวน', r => `<b style="color:${r.type === 'รับเข้า' || r.type === 'คืนคลัง' || +r.qty > 0 && r.type === 'ปรับยอด' ? 'var(--green)' : 'var(--red)'}">${r.type === 'รับเข้า' || r.type === 'คืนคลัง' ? '+' : r.type === 'ปรับยอด' ? (+r.qty >= 0 ? '+' : '') : '−'}${fmtN(Math.abs(+r.qty || 0))}</b>`], ['มูลค่า (฿)', r => c.cost[r.id] == null ? '—' : fmtN(Math.round(c.cost[r.id]))], ['อ้างอิง', r => esc([r.refType, r.ref].filter(Boolean).join(' ')) || '—'], ['ผู้รับ / ผู้เบิก', r => esc(r.person) || '—']];
+  const months = n => { const a = []; const d = new Date(todayS + 'T00:00'); d.setDate(1); for (let i = n - 1; i >= 0; i--) { const x = new Date(d); x.setMonth(d.getMonth() - i); a.push(x.getFullYear() + '-' + pad(x.getMonth() + 1)) } return a };
+  const mLab = m => m.slice(5) + '/' + String(+m.slice(0, 4) + 543).slice(2);
+  const INV_TAB = {
+    ov: (c, xs) => { const ms = months(12), bySys = {}; xs.forEach(x => { const k = x.r.system || 'อื่น ๆ'; bySys[k] = (bySys[k] || 0) + x.value });
+      Q.push(() => { const a = document.getElementById('inv-c1'), b = document.getElementById('inv-c2'); if (!window.Chart) return;
+        if (a) charts.inv1 = new Chart(a, { type: 'bar', data: { labels: ms.map(mLab), datasets: [{ label: 'รับเข้า', data: ms.map(m => Math.round((c.mon[m] || {}).in || 0)), backgroundColor: '#22C55E', borderRadius: 4 }, { label: 'เบิกจ่าย', data: ms.map(m => Math.round((c.mon[m] || {}).out || 0)), backgroundColor: '#EF4444', borderRadius: 4 }] }, options: axOpts() });
+        const ks = Object.keys(bySys).filter(k => bySys[k] > 0), pal = ['#3B82F6', '#22C55E', '#EAB308', '#EF4444', '#A855F7', '#14B8A6', '#F97316', '#EC4899', '#84CC16', '#8B949E'];
+        if (b) charts.inv2 = new Chart(b, { type: 'doughnut', data: { labels: ks, datasets: [{ data: ks.map(k => Math.round(bySys[k])), backgroundColor: ks.map((k, i) => pal[i % pal.length]), borderWidth: 0 }] }, options: pieOpts() }) });
+      const last = (D.invTx || []).slice().sort(SCH.invTx.sort).slice(0, 10), low = xs.filter(x => x.status === 'ต่ำกว่า ROP' || x.status === 'หมดสต็อก').slice(0, 8);
+      return `<div class="grid-2"><div class="card"><div class="card-t">มูลค่าคงคลัง — รับเข้า vs เบิกจ่าย รายเดือน (฿)</div><div class="chart-wrap" style="height:250px"><canvas id="inv-c1"></canvas></div></div><div class="card"><div class="card-t">มูลค่าคงเหลือแยกระบบ</div><div class="chart-wrap" style="height:250px"><canvas id="inv-c2"></canvas></div></div></div>
+        ${low.length ? `<div class="card" style="border-color:var(--red)"><div class="card-t">⚠ ต้องสั่งซื้อ (${low.length})</div>${txRows(low, [['รหัส', x => `<span class="tag">${esc(x.r.id)}</span>`], ['ชื่อ', x => esc(x.r.name)], ['คงเหลือ', x => `<b style="color:var(--red)">${fmtN(x.qty)}</b> ${esc(x.r.unit)}`], ['ROP', x => fmtN(x.r.rop)], ['สั่งซื้อแนะนำ', x => `<b>${fmtN(x.orderQty)}</b> ${esc(x.r.unit)}`], ['Lead time', x => (x.r.leadDays || '—') + ' วัน']])}</div>` : ''}
+        <div class="card"><div class="card-t">🧾 ธุรกรรมล่าสุด</div>${txRows(last, C_TX(c))}</div>`; },
+    list: () => tbl('invItems', { bar: `<select class="fc" style="width:auto" onchange="UI.invSt=this.value;render()"><option value="">ทุกสถานะ</option>${['เพียงพอ', 'ต่ำกว่า ROP', 'หมดสต็อก', 'ไม่เคลื่อนไหว'].map(s => `<option ${UI.invSt === s ? 'selected' : ''}>${s}</option>`).join('')}</select>`, filter: r => !UI.invSt || r._status === UI.invSt }),
+    in: c => { const L = (D.invTx || []).filter(t => t.type === 'รับเข้า' || t.type === 'คืนคลัง').sort(SCH.invTx.sort);
+      const lots = []; Object.values(c.it).forEach(x => x.lots.forEach(l => { if (l.q > 0) lots.push({ x, l }) })); lots.sort((a, b) => String(a.l.d).localeCompare(String(b.l.d)));
+      return `<div class="alert a-info" style="margin-bottom:10px">รับเข้าแบบ <b>FIFO</b> — ของที่รับเข้าก่อนจะถูกตัดจ่ายก่อน · ต้นทุนเบิกจ่ายคิดตาม lot เก่าสุดที่ยังเหลือ ${canEdit('invTx', null) ? `<button class="btn btn-ghost btn-sm" style="margin-left:8px" onclick="invMove('รับเข้า')">📥 รับเข้าคลัง</button>` : ''}</div>
+        <div class="card"><div class="card-t">📦 Lot คงเหลือ (เรียงตามวันที่รับ — ตัดจ่ายจากบนลงล่าง)</div>${txRows(lots.slice(0, 200), [['วันที่รับ', o => fmtD(o.l.d)], ['อะไหล่', o => `<span class="tag">${esc(o.x.r.id)}</span> ${esc(o.x.r.name)}`], ['คงเหลือใน lot', o => `<b>${fmtN(Math.round(o.l.q * 100) / 100)}</b> ${esc(o.x.r.unit)}`], ['ต้นทุน / หน่วย', o => fmtN(o.l.c)], ['มูลค่า (฿)', o => fmtN(Math.round(o.l.q * o.l.c))], ['อายุ', o => o.l.d ? dBetween(o.l.d, todayS) + ' วัน' : '—']])}</div>
+        <div class="card"><div class="card-t">📥 ประวัติรับเข้า / คืนคลัง</div>${txRows(L.slice(0, 300), C_TX(c))}</div>`; },
+    out: c => { const L = (D.invTx || []).filter(t => t.type === 'เบิกจ่าย' || t.type === 'ขาดสต็อก' || t.type === 'ปรับยอด').sort(SCH.invTx.sort);
+      return `<div class="alert a-info" style="margin-bottom:10px">เบิกจ่ายอ้างอิงใบงาน <b>WR / PM / MA</b> และอุปกรณ์ที่ใช้ → ไปรวมในแท็บ Asset History · ถ้าของไม่พอระบบบันทึกเป็น "ขาดสต็อก" (ใช้คิดความพร้อมจ่ายอะไหล่) ${canEdit('invTx', null) ? `<button class="btn btn-ghost btn-sm" style="margin-left:8px" onclick="invMove('เบิกจ่าย')">📤 เบิกจ่าย</button> <button class="btn btn-ghost btn-sm" onclick="invMove('ปรับยอด')">± ปรับยอด (ตรวจนับ)</button>` : ''}</div>
+        <div class="card"><div class="card-t">📤 ประวัติเบิกจ่าย</div>${txRows(L.slice(0, 300), C_TX(c).concat([['อุปกรณ์ / พื้นที่', r => esc([r.asset, r.area].filter(Boolean).join(' · ')) || '—']]))}</div>`; },
+    rop: (c, xs) => { const L = xs.slice().sort((a, b) => (a.qty - (+a.r.rop || 0)) - (b.qty - (+b.r.rop || 0)));
+      Q.push(() => { const a = document.getElementById('inv-c3'); if (!a || !window.Chart) return; const S = L.slice(0, 20);
+        charts.inv3 = new Chart(a, { type: 'bar', data: { labels: S.map(x => x.r.id), datasets: [{ label: 'คงเหลือ', data: S.map(x => x.qty), backgroundColor: S.map(x => x.qty <= (+x.r.rop || 0) ? '#EF4444' : '#22C55E'), borderRadius: 4 }, { label: 'ROP', data: S.map(x => +x.r.rop || 0), type: 'line', borderColor: '#EAB308', backgroundColor: '#EAB308', pointRadius: 3 }] }, options: axOpts() }) });
+      return `<div class="card"><div class="card-t">ROP Analysis — คงเหลือ vs จุดสั่งซื้อ (20 รายการที่ใกล้ ROP ที่สุด)</div><div class="chart-wrap" style="height:250px"><canvas id="inv-c3"></canvas></div></div>
+        <div class="card"><div class="card-t">🔄 คาดการณ์สั่งซื้อ <small style="color:var(--text3)">ใช้เฉลี่ย ${ICFG().useDays} วันล่าสุด · ROP แนะนำ = ใช้ต่อวัน × Lead time × ${ICFG().safety}</small></div>${txRows(L, [['รหัส', x => `<span class="tag">${esc(x.r.id)}</span>`], ['ชื่อ', x => esc(x.r.name)], ['คงเหลือ', x => `<b style="color:${x.qty <= (+x.r.rop || 0) ? 'var(--red)' : 'var(--text)'}">${fmtN(x.qty)}</b> ${esc(x.r.unit)}`], ['ROP ตั้งไว้', x => fmtN(x.r.rop)], ['ROP แนะนำ', x => x.daily ? `<span style="color:${x.ropCalc > (+x.r.rop || 0) ? 'var(--orange)' : 'var(--text2)'}">${fmtN(x.ropCalc)}</span>` : '—'], ['ใช้ / วัน', x => x.daily ? (Math.round(x.daily * 100) / 100) : '—'], ['ถึง ROP ใน', x => x.qty <= (+x.r.rop || 0) ? '<span class="badge b-red">ถึงแล้ว</span>' : x.daysToRop == null ? '—' : x.daysToRop + ' วัน'], ['หมดใน', x => x.daysLeft == null ? '—' : x.daysLeft + ' วัน'], ['สั่งซื้อแนะนำ', x => x.orderQty ? `<b>${fmtN(x.orderQty)}</b> ${esc(x.r.unit)} · ${B(x.orderQty * (+x.r.price || 0))}` : '—']])}</div>`; },
+    perf: (c, xs) => { const ms = months(12), tx = (D.invTx || []), by = {}; ms.forEach(m => by[m] = { n: 0, s: 0 }); tx.forEach(t => { const m = String(t.date).slice(0, 7); if (!by[m]) return; if (t.type === 'เบิกจ่าย') by[m].n++; if (t.type === 'ขาดสต็อก') { by[m].n++; by[m].s++ } });
+      const out12 = sum(ms, m => (c.mon[m] || {}).out || 0), avgInv = sum(xs, x => x.value), turn = avgInv ? Math.round(out12 / avgInv * 10) / 10 : 0, top = xs.slice().sort((a, b) => b.outV - a.outV).slice(0, 10);
+      Q.push(() => { const a = document.getElementById('inv-c4'); if (!a || !window.Chart) return; charts.inv4 = new Chart(a, { type: 'line', data: { labels: ms.map(mLab), datasets: [{ label: 'Fill rate %', data: ms.map(m => by[m].n ? Math.round((by[m].n - by[m].s) / by[m].n * 1000) / 10 : null), borderColor: '#22C55E', backgroundColor: 'rgba(34,197,94,.15)', fill: true, tension: .3, spanGaps: true }] }, options: axOpts({ scales: { y: { min: 0, max: 100 } } }) }) });
+      const req = sum(xs, x => x.reqN), sh = sum(xs, x => x.shortN);
+      return `<div class="kpi-grid">${kpi('Fill rate (เบิกได้ทันที)', req ? pct(Math.round((req - sh) / req * 1000) / 10) : '—', 'เบิก ' + req + ' ครั้ง · ขาดสต็อก ' + sh, 'var(--green)')}${kpi('Inventory Turnover', turn + '<small> รอบ/ปี</small>', 'มูลค่าเบิก 12 เดือน ÷ มูลค่าคงคลัง', 'var(--blue)')}${kpi('Days of Supply', turn ? Math.round(365 / turn) + '<small> วัน</small>' : '—', 'ของในคลังพอใช้ได้กี่วัน', 'var(--purple)')}${kpi('มูลค่าเบิก 12 เดือน', B(out12), 'ต้นทุน FIFO', 'var(--orange)')}</div>
+        <div class="grid-2"><div class="card"><div class="card-t">ความพร้อมจ่ายอะไหล่รายเดือน (%)</div><div class="chart-wrap" style="height:230px"><canvas id="inv-c4"></canvas></div></div><div class="card"><div class="card-t">🔝 อะไหล่ใช้มากที่สุด (มูลค่า)</div>${txRows(top, [['รหัส', x => `<span class="tag">${esc(x.r.id)}</span>`], ['ชื่อ', x => esc(x.r.name)], ['เบิก (ครั้ง)', x => fmtN(x.outN)], ['จำนวน', x => fmtN(x.outQ) + ' ' + esc(x.r.unit)], ['มูลค่า', x => B(x.outV)]])}</div></div>`; },
+    mon: (c, xs) => { const ms = months(12), cur = sum(xs, x => x.value); let close = cur; const rows = ms.slice().reverse().map(m => { const v = c.mon[m] || { in: 0, out: 0, adj: 0 }, o = { m, close, in: v.in, out: v.out, adj: v.adj }; o.open = close - v.in + v.out - v.adj; close = o.open; return o });
+      return `<div class="card"><div class="card-t">💰 สรุปมูลค่าคลังรายเดือน (ต้นทุน FIFO)</div>${txRows(rows, [['เดือน', r => mLab(r.m)], ['ยกมา', r => fmtN(Math.round(r.open))], ['รับเข้า', r => `<span style="color:var(--green)">${fmtN(Math.round(r.in))}</span>`], ['เบิกจ่าย', r => `<span style="color:var(--red)">${fmtN(Math.round(r.out))}</span>`], ['ปรับยอด', r => fmtN(Math.round(r.adj))], ['คงเหลือ', r => `<b>${fmtN(Math.round(r.close))}</b>`]])}<div style="margin-top:8px;color:var(--text3);font-size:12px">ยอดยกมาคำนวณย้อนจากคงเหลือปัจจุบัน · หน่วย ฿</div></div>`; },
+    dead: (c, xs, C) => { const L = xs.filter(x => x.dead || x.slow).sort((a, b) => b.value - a.value), bk = [[C.slowDays, C.deadDays], [C.deadDays, 365], [365, 1e9]];
+      return `<div class="kpi-grid">${bk.map(([a, b], i) => { const s = xs.filter(x => x.qty > 0 && x.idle >= a && x.idle < b); return kpi(i === 0 ? `เคลื่อนไหวช้า ${a}–${b - 1} วัน` : i === 1 ? `Dead ${a}–${b - 1} วัน` : `Dead > 1 ปี`, B(sum(s, x => x.value)), s.length + ' รายการ', i ? 'var(--red)' : 'var(--yellow)') }).join('')}</div>
+        <div class="card"><div class="card-t">🧊 Dead / Slow-moving Stock <small style="color:var(--text3)">ไม่มีการเบิกจ่ายตั้งแต่ ${C.slowDays} วันขึ้นไป · Dead ≥ ${C.deadDays} วัน (ตั้งค่าได้)</small></div>${txRows(L, [['รหัส', x => `<span class="tag">${esc(x.r.id)}</span>`], ['ชื่อ', x => esc(x.r.name)], ['คลัง', x => esc(x.r.warehouse)], ['คงเหลือ', x => fmtN(x.qty) + ' ' + esc(x.r.unit)], ['มูลค่า (฿)', x => `<b>${fmtN(Math.round(x.value))}</b>`], ['เคลื่อนไหวล่าสุด', x => x.lastOut ? fmtD(x.lastOut) : '— (ไม่เคยเบิก)'], ['ไม่เคลื่อนไหว', x => `<span class="badge b-${x.dead ? 'red' : 'yellow'}">${x.idle} วัน</span>`]])}</div>`; },
+    hist: c => { const tx = (D.invTx || []).filter(t => t.type === 'เบิกจ่าย'), g = {}; tx.forEach(t => { const k = t.asset || '(ไม่ระบุอุปกรณ์)'; (g[k] = g[k] || []).push(t) });
+      const q = (UI.invAq || '').toLowerCase(), keys = Object.keys(g).filter(k => !q || k.toLowerCase().includes(q) || g[k].some(t => (t.item + ' ' + itName(t.item) + ' ' + t.ref).toLowerCase().includes(q))).sort((a, b) => sum(g[b], t => c.cost[t.id]) - sum(g[a], t => c.cost[t.id]));
+      const sel = UI.invA && g[UI.invA] ? UI.invA : keys[0];
+      return `<div class="tbar"><input class="search" placeholder="ค้นหาอุปกรณ์ / รหัส VRF / อะไหล่ / WR…" value="${esc(UI.invAq || '')}" oninput="UI.invAq=this.value;render();refocus('inv-aq')" id="inv-aq"><span class="count">${keys.length} อุปกรณ์</span></div>
+        <div class="card"><div class="card-t">อุปกรณ์ที่เบิกอะไหล่ไปใช้ <small style="color:var(--text3)">คลิกชื่อเพื่อดูประวัติ</small></div><div style="max-height:300px;overflow:auto">${txRows(keys, [['อุปกรณ์', k => `<a href="#" onclick="UI.invA='${esc(k).replace(/'/g, '&#39;')}';render();return false" style="font-weight:${k === sel ? 700 : 400};color:${k === sel ? 'var(--accent)' : 'inherit'}">${esc(k)}</a>`], ['ครั้ง', k => g[k].length], ['มูลค่า', k => B(sum(g[k], t => c.cost[t.id]))], ['อะไหล่ล่าสุด', k => esc(itName(g[k].slice().sort(SCH.invTx.sort)[0].item))]])}</div></div>
+        <div class="card"><div class="card-t">📖 ประวัติอะไหล่ — ${esc(sel || '—')} <small style="color:var(--text3)">${sel ? g[sel].length + ' ครั้ง · ' + B(sum(g[sel], t => c.cost[t.id])) : ''}</small></div>${sel ? txRows(g[sel].slice().sort(SCH.invTx.sort), [['วันที่', r => fmtD(r.date)], ['อะไหล่', r => `<span class="tag">${esc(r.item)}</span> ${esc(itName(r.item))}`], ['จำนวน', r => fmtN(r.qty) + ' ' + esc((D.invItems.find(i => i.id === r.item) || {}).unit || '')], ['มูลค่า (฿)', r => fmtN(Math.round(c.cost[r.id] || 0))], ['ใบงาน', r => esc([r.refType, r.ref].filter(Boolean).join(' ')) || '—'], ['พื้นที่', r => esc(r.area) || '—'], ['ผู้เบิก', r => esc(r.person) || '—']]) : ''}</div>`; },
+    set: (c, xs, C) => { const on = cap('set'), m = (D.modCfg && D.modCfg.inv) || {}; const ta = (k, v) => `<textarea class="fc" rows="6" id="inv-${k}" ${on ? '' : 'disabled'}>${esc(v.join('\n'))}</textarea>`;
+      const nf = (k, l, v, h) => `<div class="fg"><label class="fl">${l}</label><input class="fc" type="number" id="inv-${k}" value="${v}" ${on ? '' : 'disabled'}><div style="font-size:11px;color:var(--text3)">${h}</div></div>`;
+      return `<div class="card"><div class="card-t">⚙ Inventory Setting ${on ? '' : '<small style="color:var(--text3)">— ดูอย่างเดียว (Admin / FM แก้ได้)</small>'}</div>
+        <div class="form-grid">${nf('deadDays', 'Dead stock เมื่อไม่เคลื่อนไหว (วัน)', C.deadDays, 'ใช้ในแท็บ Dead Stock / สถานะ')}${nf('slowDays', 'เคลื่อนไหวช้า (วัน)', C.slowDays, 'เตือนก่อนเป็น Dead stock')}${nf('useDays', 'ช่วงคำนวณการใช้เฉลี่ย (วัน)', C.useDays, 'ใช้คาดการณ์ ROP / วันที่ของหมด')}${nf('safety', 'Safety factor', C.safety, 'ROP แนะนำ = ใช้/วัน × Lead time × ค่านี้')}${nf('leadDef', 'Lead time ตั้งต้น (วัน)', C.leadDef, 'ใช้เมื่ออะไหล่ไม่ได้ระบุ Lead time')}
+          <div class="fg"><label class="fl">หมวดอะไหล่ (1 บรรทัด = 1 หมวด)</label>${ta('cats', C.cats)}</div><div class="fg"><label class="fl">คลัง / สถานที่เก็บ</label>${ta('whs', C.whs)}</div></div>
+        ${on ? `<div style="margin-top:10px;display:flex;gap:8px"><button class="btn btn-primary btn-sm" onclick="invSaveSet()">บันทึกการตั้งค่า</button><button class="btn btn-ghost btn-sm" onclick="invSaveSet(1)">คืนค่าเริ่มต้น</button></div>` : ''}</div>
+        <div class="card"><div class="card-t">วิธีคำนวณ</div><div style="font-size:13px;line-height:1.8;color:var(--text2)">• ยอดคงเหลือ = ยอดยกมา + รับเข้า + คืนคลัง − เบิกจ่าย ± ปรับยอด (ไล่ตามวันที่ทุกครั้ง — หลายเครื่องบันทึกพร้อมกันได้)<br>• มูลค่า / ต้นทุนเบิกจ่าย = FIFO ตาม lot ที่รับเข้าก่อน · คืนคลังและปรับยอดเพิ่มใช้ต้นทุน lot ล่าสุด<br>• ความพร้อมจ่ายอะไหล่ (Fill rate) = (ครั้งที่เบิก − ครั้งที่ขาดสต็อก) ÷ ครั้งที่เบิก<br>• Turnover = มูลค่าเบิก 12 เดือน ÷ มูลค่าคงคลังปัจจุบัน · แก้ไขรายการย้อนหลังไม่ได้ ให้ใช้ "ปรับยอด" แทน</div></div>`; }
+  };
+  window.invSaveSet = reset => { if (!cap('set')) return denied(); const m = modCfg('inv'); if (reset) { m.set = {}; m.lists = {} } else {
+      const n = k => { const v = +document.getElementById('inv-' + k).value; return isFinite(v) && v >= 0 ? v : INV0[k] }, l = k => document.getElementById('inv-' + k).value.split('\n').map(s => s.trim()).filter(Boolean).slice(0, 60).map(s => s.slice(0, 80));
+      m.set = { deadDays: n('deadDays'), slowDays: n('slowDays'), useDays: Math.max(7, n('useDays')), safety: n('safety'), leadDef: n('leadDef') }; m.lists = { cats: l('cats'), whs: l('whs') } }
+    _ck = ''; save(); toast('บันทึกการตั้งค่า Inventory แล้ว'); render() };
+
+  /* ── ฟอร์มรับเข้า / เบิกจ่าย / ปรับยอด (ตรวจยอดก่อนบันทึก) ── */
+  window.invMove = (type, itemId) => {
+    if (!canEdit('invTx', null)) return denied(); if (!D.invItems.length) { toast('ยังไม่มีรายการอะไหล่ — เพิ่มรายการก่อน'); return }
+    const c = invCalc(), opt = D.invItems.map(x => `<option value="${esc(x.id)}" ${x.id === itemId ? 'selected' : ''}>${esc(x.id)} — ${esc(x.name)} (คงเหลือ ${fmtN((c.it[x.id] || {}).qty || 0)} ${esc(x.unit)})</option>`).join('');
+    const wr = (D.tickets || []).filter(t => t.status !== 'Closed').slice(0, 300).map(t => t.id), pm = (D.pm || []).slice(0, 300).map(t => t.id), as = (D.assets || []).map(a => a.name);
+    const recv = type === 'รับเข้า', adj = type === 'ปรับยอด';
+    FORM = null; document.getElementById('modal-t').textContent = recv ? '📥 รับเข้าคลัง (FIFO)' : adj ? '± ปรับยอด (ตรวจนับ)' : '📤 เบิกจ่ายอะไหล่';
+    document.getElementById('modal-err').textContent = '';
+    document.getElementById('modal-body').innerHTML = `<div class="fg full"><label class="fl">อะไหล่ *</label><select class="fc" id="iv-item">${opt}</select></div>
+      <div class="fg"><label class="fl">วันที่ *</label><input class="fc" type="date" id="iv-date" value="${todayS}"></div><div class="fg"><label class="fl">${adj ? 'จำนวนที่ปรับ (+ เพิ่ม / − ลด) *' : 'จำนวน *'}</label><input class="fc" type="number" id="iv-qty" step="any" ${adj ? '' : 'min="0"'}></div>
+      ${recv ? `<div class="fg"><label class="fl">ราคา / หน่วย (฿) *</label><input class="fc" type="number" id="iv-cost" min="0" step="any"></div><div class="fg"><label class="fl">เลขที่ PO / ใบส่งของ</label><input class="fc" id="iv-ref" maxlength="40"></div>`
+        : adj ? `<div class="fg full"><label class="fl">เหตุผล (เช่น ตรวจนับประจำเดือน / ชำรุด / สูญหาย) *</label><input class="fc" id="iv-note" maxlength="200"></div>`
+        : `<div class="fg"><label class="fl">อ้างอิงใบงาน</label><select class="fc" id="iv-rt">${['WR', 'PM', 'MA', 'อื่น ๆ'].map(x => `<option>${x}</option>`).join('')}</select></div><div class="fg"><label class="fl">เลขที่ WR / PM</label><input class="fc" id="iv-ref" list="iv-refs" maxlength="40"><datalist id="iv-refs">${wr.concat(pm).map(x => `<option value="${esc(x)}">`).join('')}</datalist></div>
+          <div class="fg"><label class="fl">อุปกรณ์ที่ใช้ (Asset / รหัส VRF เช่น VRF-A1-F1)</label><input class="fc" id="iv-asset" list="iv-as" maxlength="80"><datalist id="iv-as">${as.map(x => `<option value="${esc(x)}">`).join('')}</datalist></div><div class="fg"><label class="fl">พื้นที่</label><select class="fc" id="iv-area"><option value=""></option>${AREAS().map(a => `<option>${esc(a)}</option>`).join('')}</select></div>`}
+      ${adj ? '' : `<div class="fg"><label class="fl">${recv ? 'ผู้รับของ' : 'ผู้เบิก'}</label><input class="fc" id="iv-person" maxlength="60" value="${esc((me() || {}).name || '')}"></div><div class="fg full"><label class="fl">หมายเหตุ</label><input class="fc" id="iv-note" maxlength="200"></div>`}
+      <div class="fg full" id="iv-info" style="font-size:12px;color:var(--text2)"></div>`;
+    const info = () => { const x = c.it[document.getElementById('iv-item').value]; if (!x) return; document.getElementById('iv-info').innerHTML = `คงเหลือ <b>${fmtN(x.qty)}</b> ${esc(x.r.unit)} · ROP ${fmtN(x.r.rop)} · ต้นทุน FIFO lot ถัดไป ${x.lots[0] ? fmtN(x.lots[0].c) : '—'} ฿${recv ? ` · ราคามาตรฐาน ${fmtN(x.r.price)} ฿` : ''}`; if (recv) { const e = document.getElementById('iv-cost'); if (e && e.value === '') e.value = x.lots.length ? x.lots[x.lots.length - 1].c : (+x.r.price || '') } };
+    document.getElementById('iv-item').onchange = () => { if (recv) document.getElementById('iv-cost').value = ''; info() }; info();
+    const form = document.getElementById('modal-form'), old = form.onsubmit;
+    form.onsubmit = e => { e.preventDefault(); const v = id => { const el = document.getElementById(id); return el ? String(el.value || '').trim() : '' }, err = m => { document.getElementById('modal-err').textContent = m };
+      const it = v('iv-item'), q = +v('iv-qty'), x = c.it[it]; if (!x) return err('เลือกอะไหล่'); if (!v('iv-date')) return err('ใส่วันที่');
+      if (!isFinite(q) || q === 0 || (!adj && q < 0)) return err('ใส่จำนวนให้ถูกต้อง'); if (recv && (v('iv-cost') === '' || +v('iv-cost') < 0)) return err('ใส่ราคา / หน่วย'); if (adj && !v('iv-note')) return err('ใส่เหตุผลการปรับยอด');
+      if (adj && q < 0 && -q > x.qty) return err('ปรับลดเกินยอดคงเหลือ (' + fmtN(x.qty) + ')');
+      const base = { date: v('iv-date'), item: it, unitCost: recv ? +v('iv-cost') : '', refType: recv ? 'PO' : adj ? '' : v('iv-rt'), ref: v('iv-ref'), asset: v('iv-asset'), area: v('iv-area'), person: v('iv-person'), note: v('iv-note') };
+      const push = o => { const r = Object.assign({}, base, o); r.id = nextId('invTx'); D.invTx.unshift(r); return r };
+      if (type === 'เบิกจ่าย' && q > x.qty) {
+        if (!confirm(`คงเหลือ ${fmtN(x.qty)} ${x.r.unit} ไม่พอเบิก ${fmtN(q)}\n\nตกลง = เบิกเท่าที่มี (${fmtN(x.qty)}) และบันทึกส่วนที่ขาดเป็น "ขาดสต็อก"\nยกเลิก = กลับไปแก้`)) return;
+        if (x.qty > 0) push({ type: 'เบิกจ่าย', qty: x.qty }); push({ type: 'ขาดสต็อก', qty: q - x.qty, note: (base.note ? base.note + ' · ' : '') + 'ของไม่พอ ขาด ' + fmtN(q - x.qty) + ' ' + x.r.unit });
+      } else push({ type, qty: q });
+      _ck = ''; save(); form.onsubmit = old; closeModal(); toast(recv ? '📥 รับเข้าแล้ว' : adj ? 'ปรับยอดแล้ว' : '📤 เบิกจ่ายแล้ว'); render() };
+    const _cm = closeModal; window.closeModal = function () { form.onsubmit = old; window.closeModal = _cm; return _cm.apply(this, arguments) };
+    document.getElementById('modal').classList.add('open');
+  };
+  window.addEventListener('DOMContentLoaded', () => { try { buildNav() } catch (e) { } });
+})();
 </script>
 <script>/* ═══════════════ V2.4 · Security & Audit (Admin เท่านั้น · desktop) ═══════════════
    ระบบตรวจจับภัยคุกคาม (IDS) · Lockdown · Audit log · Checklist C01–C21 ตรวจสด + ยืนยันรายข้อ
