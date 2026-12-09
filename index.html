@@ -5027,13 +5027,23 @@ else setTimeout(()=>syncBoot(()=>{buildChrome();render()}),50);
   window.wpfSys = function () {
     const R = costRows(), y = yr(), ytd = sum(R.filter(r => r.m.slice(0, 4) === y), r => r.amt), bud = sum(D.budget.filter(b => String(b.year) === y && b.kind !== 'CAPEX'), b => +b.amount || 0), el = +todayS.slice(5, 7);
     const co = carbon(months(12)), t = sum(co, x => x.s1 + x.s2 + x.s3), dv = div12(), ce = (D.certs || []).map(certSt), bad = ce.filter(s => s !== 'Valid').length;
-    const tile = (v, ic, n, val, sub, col) => `<button class="wpf-sys" style="--sc:${col}" onclick="${v === 'qshe' ? 'qsheOpen()' : `showView('${v}')`}"><span class="wpf-sic">${ic}</span><span class="wpf-sn"><b>${n}</b><small>${sub}</small></span><span class="wpf-sv">${val}</span><span class="wpf-sgo">${v === 'qshe' ? '↗' : '›'}</span></button>`;
+    const tile = (v, ic, n, val, sub, col) => { const g = v.split('_')[0], on = v !== 'qshe' && String(WPF.mod || '').indexOf(g + '_') === 0; return `<button class="wpf-sys ${on ? 'on' : ''}" style="--sc:${col}" onclick="${v === 'qshe' ? 'qsheOpen()' : `wpfGrp('${g}')`}"><span class="wpf-sic">${ic}</span><span class="wpf-sn"><b>${n}</b><small>${sub}</small></span><span class="wpf-sv">${val}</span><span class="wpf-sgo">${v === 'qshe' ? '↗' : '›'}</span></button>` };
     return `<div class="wpf-sh">🧭 ระบบบริหาร<small>คลิกเพื่อเปิด</small></div><div class="wpf-slist">
       ${tile('qshe', '🛡', 'Quality & Risk', 'QSHE', 'QSHE Management', '#EF4444')}
       ${tile('ce_budget', '💰', 'Cost Efficiency', bud ? Math.round(ytd / bud * 100) + '%' : B(ytd).replace('฿', '฿'), bud ? 'ใช้งบ YTD ' + B(ytd) : 'ค่าใช้จ่าย YTD', '#F59E0B')}
       ${tile('esg_kpi', '🌱', 'ESG', fmtN(Math.round(t)) + '<small> t</small>', 'CO₂e 12 ด.' + (dv.d != null ? ' · รีไซเคิล ' + Math.round(dv.d) + '%' : ''), '#22C55E')}
       ${tile('sa_cal', '🎓', 'Staff Academy', bad ? '⚠' + bad : '✓', bad ? 'ใบรับรองหมด/ใกล้หมด ' + bad : 'ใบรับรองครบ', '#3B82F6')}</div>`;
   };
+  /* ── เปิด Cost / ESG / Academy ในพื้นที่หลักของหน้า 3D (ไม่ต้องไปหลังบ้าน) ── */
+  const GRP = { ce: ['Cost Efficiency', '💰', '#F59E0B', G[1][1]], esg: ['ESG', '🌱', '#22C55E', G[2][1]], sa: ['Staff Academy', '🎓', '#3B82F6', G[3][1]] };
+  window.wpfGrp = function (g) { const L = GRP[g][3]; if (String(WPF.mod || '').indexOf(g + '_') === 0) { WPF.mod = null; render() } else wpfModOpen(L[0][0]) };
+  if (typeof wpfMod === 'function') { const _m = wpfMod; wpfMod = function () {
+    const k = WPF.mod, g = GRP[String(k).split('_')[0]]; if (!g || !g[3].some(it => it[0] === k)) return _m.apply(this, arguments);
+    let h = ''; try { h = VIEWS[k]() } catch (e) { h = `<div class="au-err">❌ ${esc(e.message)}</div>` }
+    return `<div class="wpf-modbar" style="--sc:${g[2]}"><button class="wpf-modx" onclick="wpfModClose()">← 🏙 กลับหน้า 3D</button>
+     <div class="wpf-modt"><span>${g[1]}</span><b>${g[0]}</b></div>
+     <div class="wpf-modtabs mg-tabs">${g[3].map(it => `<button class="${it[0] === k ? 'on' : ''}" style="--sc:${g[2]}" onclick="WPF.mod='${it[0]}';render();const m=document.querySelector('.wpf-main');if(m)m.scrollTop=0" title="${esc(it[3])}">${it[1]}<span>${esc(it[2])}</span></button>`).join('')}</div>
+     <button class="wpf-modgo" onclick="showView('${k}')" title="เปิดเต็มจอในหลังบ้าน">🗂</button></div><div class="wpf-modbody">${h}</div>` } }
   if (typeof wpfSvc === 'function' && VIEWS.front) {
     const _svc = wpfSvc; wpfSvc = function () { return '' }; window.wpfSvcL = _svc;
     VIEWS.front = () => { Q.push(() => { BCS.mount(); iotRefreshUI(); const s = document.getElementById('sync-pill'), w = document.getElementById('wpf-sync'); if (s && w && !s.hidden) { w.textContent = s.textContent; w.className = 'wpf-sync ' + s.className.replace('sync-pill', '') } });
@@ -5049,9 +5059,10 @@ else setTimeout(()=>syncBoot(()=>{buildChrome();render()}),50);
   .kb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}.kb-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg,12px);padding:12px 14px;cursor:pointer;display:flex;flex-direction:column;gap:4px}.kb-card:hover{border-color:var(--accent)}.kb-card p{margin:0;font-size:12.5px;color:var(--text2);line-height:1.45}.kb-card small{color:var(--text3);font-size:11px}.kb-c{font-size:10.5px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.03em}.kb-body{font-size:14px;line-height:1.65;white-space:normal}
   .ex-q{border:1px solid var(--border);border-radius:10px;padding:10px 12px;display:flex!important;flex-direction:column;gap:6px}.ex-q label{display:flex;gap:8px;align-items:center;font-size:13.5px;cursor:pointer}
   .tab-code{opacity:.55;font-size:.85em;font-weight:600;margin-left:1px}.tab-cnt{display:inline-block;min-width:18px;height:18px;line-height:18px;padding:0 5px;margin-left:6px;border-radius:9px;background:var(--red);color:#fff;font-size:11px;font-weight:700;text-align:center;vertical-align:1px}
+  .mg-tabs{flex-wrap:wrap;overflow:visible!important}.mg-tabs button span{display:inline!important;margin-left:4px;font-size:12px}.mg-tabs button{width:auto!important;padding:4px 10px!important}
   .wpf-body.wpf3{grid-template-columns:290px minmax(0,1fr) 340px}.wpf-left{border-right:1px solid var(--border);display:flex;flex-direction:column;min-height:0;background:var(--card,var(--bg))}.wpf-lsys{flex:0 0 auto;border-bottom:1px solid var(--border);padding-bottom:6px}.wpf-lsvc{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}.wpf-lsvc .wpf-slist{flex:1;overflow:auto}
   .wpf-side .wpf-sec2:empty{display:none}.wpf-side .wpf-sec1{flex:1 1 auto}
-  .wpf-sys{display:flex;align-items:center;gap:9px;width:100%;text-align:left;background:var(--bg2);border:1px solid var(--border);border-left:4px solid var(--sc);border-radius:10px;padding:7px 10px;margin:0 0 6px;cursor:pointer;color:var(--text);font-family:inherit}.wpf-sys:hover{border-color:var(--sc)}.wpf-sys .wpf-sv{font-weight:800;font-size:14px;color:var(--sc);white-space:nowrap}.wpf-sys .wpf-sv small{font-size:10px}
+  .wpf-sys{display:flex;align-items:center;gap:9px;width:100%;text-align:left;background:var(--bg2);border:1px solid var(--border);border-left:4px solid var(--sc);border-radius:10px;padding:7px 10px;margin:0 0 6px;cursor:pointer;color:var(--text);font-family:inherit}.wpf-sys:hover,.wpf-sys.on{border-color:var(--sc)}.wpf-sys.on{background:color-mix(in srgb,var(--sc) 16%,var(--bg2))}.wpf-sys .wpf-sv{font-weight:800;font-size:14px;color:var(--sc);white-space:nowrap}.wpf-sys .wpf-sv small{font-size:10px}
   @media(max-width:1300px){.wpf-body.wpf3{grid-template-columns:260px minmax(0,1fr) 300px}}@media(max-width:1100px){.wpf-body.wpf3{grid-template-columns:1fr}.wpf-left{border-right:0;border-bottom:1px solid var(--border)}}`;
   document.head.appendChild(st);
 
