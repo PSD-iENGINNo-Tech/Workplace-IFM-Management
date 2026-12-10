@@ -5303,6 +5303,212 @@ else setTimeout(()=>syncBoot(()=>{buildChrome();render()}),50);
   @media(max-width:1800px){.rp-strip{grid-template-columns:repeat(6,minmax(0,1fr))}}`;
   document.head.appendChild(st);
 })();
+</script><script>/* ═══════════ V3.2 · ประเมินผู้รับจ้าง (Vendor Evaluation) — เอกสารทางการ · สรุปคะแนนทันที · รูปผลงาน 3 รูป · ลงนาม 2 ฝ่าย · หลายครั้ง/สัญญา ═══════════
+   แบบ A = Value Analysis (MA Sub-contract Service & Product) — 7 หมวด น้ำหนักรวม 100% · Full score 10,000
+   แบบ B = Subcontractor Evaluation Form — 10 ข้อ น้ำหนักรวม 100% · คะแนน 1–4
+   ตารางใหม่ vendorEval (ซิงก์ Google Sheets + Excel) · รูป / ลายเซ็น → server เก็บลง Google Drive อัตโนมัติ */
+(function () {
+  if (typeof SCH !== 'object' || typeof VIEWS !== 'object') return;
+  const LV = [[4, 'OUTSTANDING', 'ดีเยี่ยม', 'ผลการดำเนินงานโดดเด่นแตกต่างจากความคาดหวังที่กำหนดไว้อย่างชัดเจน'], [3, 'EXCEEDS EXPECTATIONS', 'ดีกว่าที่คาดหวัง', 'ประสิทธิภาพมักสูงกว่าที่กำหนดไว้'],
+    [2, 'MEETS EXPECTATIONS', 'ตามที่คาดหวัง', 'ประสิทธิภาพเป็นที่น่าพอใจ'], [1, 'NOT MEET EXPECTATIONS', 'ต่ำกว่าที่คาดหวัง', 'ผลการดำเนินงานต่ำกว่าที่กำหนด ต้องปรับปรุง']];
+  const GR = [[90, 'Excellent', 'ดีเยี่ยม', '#16A34A'], [80, 'Good', 'ดี', '#22C55E'], [70, 'Fair', 'พอใช้', '#EAB308'], [60, 'Improve', 'ต้องปรับปรุง', '#F97316'], [0, 'Poor', 'ไม่ผ่านเกณฑ์', '#EF4444']];
+  const grade = p => GR.find(g => p >= g[0]) || GR[GR.length - 1];
+  const FA = { n: 'แบบ A · Value Analysis', t: 'แบบประเมินคุณค่าผู้รับจ้าง (Value Analysis : MA Sub-contract for Service & Product)', cats: [
+    ['ความน่าเชื่อถือ ความมั่นคงของบริษัท', 10, ['โครงสร้างบริษัท ผู้ถือหุ้น ทุนจดทะเบียน', 30], ['Quality Award / Certification', 30], ['ผลงานโครงการที่ผ่านมา', 40]],
+    ['บุคลากร', 10, ['ความรู้ ความสามารถ และประสบการณ์ในงานที่เกี่ยวข้อง', 20], ['การให้คำแนะนำและฝึกอบรมทีมงานของผู้ว่าจ้าง', 20], ['การจัดสรรบุคลากรสอดคล้องกับงาน', 20], ['วิธีแก้ปัญหาการจัดสรรคน กรณีไม่เพียงพอต่อการบริการ', 20], ['มีบุคลากรที่ตอบสนองการแจ้งงานได้รวดเร็ว', 20]],
+    ['กระบวนการทำงาน', 20, ['มีแผนงานการให้บริการที่ชัดเจนและเป็นไปตามแผน', 30], ['ประสานงานกับผู้แจ้งงานอย่างมีประสิทธิภาพ', 20], ['ทำงานร่วมกับหน่วยงานที่แจ้งงานอย่างมีประสิทธิภาพ', 20], ['ควบคุมระยะเวลาตั้งแต่แจ้งงาน รับแจ้งงาน จนส่งมอบ', 30]],
+    ['เทคโนโลยี', 10, ['นำอุปกรณ์ / เทคโนโลยีมาประยุกต์ใช้ในงานบริการอย่างมีประสิทธิภาพ', 50], ['Software บริหารจัดการระบบการทำงาน (ถ้ามี)', 25], ['เครื่องมือ / อุปกรณ์ติดต่อประสานงานอย่างมีประสิทธิภาพ', 25]],
+    ['ผลิตภัณฑ์', 10, ['เป็นไปตามคุณลักษณะ / ข้อกำหนด ทั้งคุณภาพและจำนวน', 50], ['มีระบบสำรองเพียงพอต่อการให้บริการ', 25], ['มีเอกสาร MSDS / ข้อปฏิบัติด้านความปลอดภัย', 25]],
+    ['การบริหารงานด้านคุณภาพ', 30, ['ตอบสนอง Emergency case และสนับสนุนอย่างรวดเร็ว', 50], ['สอดคล้องกับ KPIs และควบคุมคุณภาพงานตาม TOR', 50]],
+    ['Work Collaboration', 10, ['ร่วมวางแผนเชิงรุก (Proactive) และเชิงพยากรณ์ (Predictive)', 40], ['ให้ความร่วมมือในการประสานงานต่าง ๆ กับผู้ว่าจ้าง', 20], ['มีส่วนร่วมสร้างภาพลักษณ์ที่ดีให้กับผู้ว่าจ้าง / อาคาร', 20], ['CSR / ความรับผิดชอบต่อสังคม', 20]]] };
+  const FB = { n: 'แบบ B · Subcontractor Evaluation', t: 'แบบประเมินคุณภาพงานของผู้รับจ้าง (Subcontractor Evaluation Form)', groups: [
+    ['มุมมองด้านการบริหารจัดการ: การมีส่วนร่วมในแผนงานตามนโยบายของผู้ว่าจ้าง', [
+      ['Deliver quality services / products in a timely manner as defined by each professional standard.', 'บริการหรือผลิตภัณฑ์มีคุณภาพ ทันเวลาตามมาตรฐานวิชาชีพ', 10],
+      ['Promote effective working relations and work as part of the organization.', 'ส่งเสริมความสัมพันธ์และการทำงานร่วมกับหน่วยงานต่าง ๆ อย่างเหมาะสม', 5],
+      ['Practice within legal boundaries and according to company policies and procedures.', 'ปฏิบัติตามกฎระเบียบ ข้อกฎหมาย และนโยบายของผู้ว่าจ้าง', 5],
+      ['Ensure compliance in good governance practices and procedures.', 'ให้บริการตามแนวทางปฏิบัติและหลักธรรมาภิบาลที่ดี', 10]]],
+    ['มุมมองด้านคุณภาพ: ความเป็นเลิศในการดำเนินงานของผู้รับจ้าง', [
+      ['Develop and maintain measurement activities that reflect operational excellence under KPIs / TOR.', 'วัดผลและพัฒนาการบริการให้เป็นเลิศตาม KPI & TOR', 20],
+      ['Develop operational policies and procedures that reflect organization standards.', 'จัดทำและพัฒนาแนวทางปฏิบัติที่สะท้อนมาตรฐานขององค์กร', 10],
+      ['Regularly monitor and evaluate progress toward goals with continuous improvement.', 'ตรวจติดตามและประเมินอย่างสม่ำเสมอ พัฒนาอย่างต่อเนื่อง', 10],
+      ['Ensure compliance with company quality & safety standards and statutory requirements.', 'บริการมีคุณภาพและความปลอดภัยตามมาตรฐานผู้ว่าจ้างและข้อกฎหมาย', 10],
+      ['Develop corrective action plans when indicated.', 'มีการปรับปรุงแก้ไขการดำเนินการเมื่อมีข้อบ่งชี้', 10],
+      ['Work safely without risk, including fire protection equipment.', 'ทำงานโดยไม่มีความเสี่ยงด้านความปลอดภัย รวมถึงอุปกรณ์ป้องกันอัคคีภัย', 10]]]] };
+  const itemsA = () => { const L = []; FA.cats.forEach((c, i) => c.slice(2).forEach((s, j) => L.push({ k: (i + 1) + '.' + (j + 1), c: i, t: s[0], w: s[1] }))); return L };
+  const itemsB = () => { const L = []; let n = 0; FB.groups.forEach((g, gi) => g[1].forEach(x => { n++; L.push({ k: String(n), g: gi, t: x[0], th: x[1], w: x[2] }) })); return L };
+  const parseS = r => { try { return typeof r.scores === 'object' && r.scores ? r.scores : JSON.parse(r.scores || '{}') } catch (e) { return {} } };
+  /* คำนวณคะแนน */
+  function calc(form, S) {
+    if (form === 'A') { const cats = FA.cats.map((c, i) => { const its = c.slice(2).map((s, j) => ({ w: s[1], v: +S[(i + 1) + '.' + (j + 1)] || 0 })); const sc = its.reduce((a, x) => a + x.w * x.v / 4, 0); return { w: c[1], sc, ws: c[1] * sc, done: its.every(x => x.v) } });
+      const tot = cats.reduce((a, c) => a + c.ws, 0); return { cats, total: Math.round(tot), full: 10000, pct: Math.round(tot / 100 * 10) / 10, done: cats.every(c => c.done) } }
+    const its = itemsB().map(x => ({ w: x.w, v: +S[x.k] || 0 })), tot = its.reduce((a, x) => a + x.w * x.v, 0);
+    return { its, total: tot, full: 400, pct: Math.round(tot / 400 * 1000) / 10, done: its.every(x => x.v) };
+  }
+  /* ── ตาราง vendorEval ── */
+  if (!SCH.vendorEval) SCH.vendorEval = { label: 'ประเมินผู้รับจ้าง', pfx: 'VE', l4: 1, fields: [
+    { k: 'vendor', l: 'รหัสสัญญาผู้รับจ้าง (VD-xxx)', t: 'text', req: 1 }, { k: 'vendorName', l: 'ชื่อผู้รับจ้าง', t: 'text' }, { k: 'form', l: 'แบบประเมิน', t: 'select', o: [['A', 'A — Value Analysis'], ['B', 'B — Subcontractor Evaluation']], req: 1 },
+    { k: 'round', l: 'ครั้งที่', t: 'number', req: 1 }, { k: 'date', l: 'วันที่ประเมิน', t: 'date', req: 1 }, { k: 'periodFrom', l: 'ช่วงประเมิน จาก', t: 'date' }, { k: 'periodTo', l: 'ถึง', t: 'date' },
+    { k: 'project', l: 'ชื่อโครงการ / สัญญา', t: 'text' }, { k: 'area', l: 'พื้นที่ / หน่วยงาน', t: 'text' }, { k: 'evaluator', l: 'ผู้ประเมิน', t: 'text' }, { k: 'supervisor', l: 'ผู้ควบคุมงาน', t: 'text' },
+    { k: 'scores', l: 'คะแนนรายข้อ (JSON เช่น {"1.1":4,"1.2":3} — แบบ B ใช้ "1".."10")', t: 'textarea' }, { k: 'total', l: 'คะแนนรวม', t: 'number' }, { k: 'pct', l: 'คะแนน %', t: 'number' }, { k: 'grade', l: 'ผลการประเมิน', t: 'text' },
+    { k: 'strength', l: 'จุดเด่น', t: 'textarea' }, { k: 'improve', l: 'สิ่งที่ต้องปรับปรุง / แผนแก้ไข', t: 'textarea' }, { k: 'dueImprove', l: 'กำหนดแล้วเสร็จการปรับปรุง', t: 'date' }, { k: 'comment', l: 'ความเห็นโดยรวม', t: 'textarea' },
+    { k: 'photo1', l: 'รูปผลงาน 1', t: 'text', hide: 1 }, { k: 'cap1', l: 'คำอธิบายรูป 1', t: 'text' }, { k: 'photo2', l: 'รูปผลงาน 2', t: 'text', hide: 1 }, { k: 'cap2', l: 'คำอธิบายรูป 2', t: 'text' }, { k: 'photo3', l: 'รูปผลงาน 3', t: 'text', hide: 1 }, { k: 'cap3', l: 'คำอธิบายรูป 3', t: 'text' },
+    { k: 'ownerName', l: 'ผู้ว่าจ้าง — ชื่อผู้ลงนาม', t: 'text' }, { k: 'ownerPos', l: 'ผู้ว่าจ้าง — ตำแหน่ง', t: 'text' }, { k: 'sigOwner', l: 'ลายเซ็นผู้ว่าจ้าง', t: 'text', hide: 1 }, { k: 'ownerAt', l: 'ผู้ว่าจ้างลงนามเมื่อ', t: 'text' },
+    { k: 'vendorSigner', l: 'ผู้รับจ้าง — ชื่อผู้ลงนาม', t: 'text' }, { k: 'vendorPos', l: 'ผู้รับจ้าง — ตำแหน่ง', t: 'text' }, { k: 'sigVendor', l: 'ลายเซ็นผู้รับจ้าง', t: 'text', hide: 1 }, { k: 'vendorAt', l: 'ผู้รับจ้างลงนามเมื่อ', t: 'text' },
+    { k: 'status', l: 'สถานะ', t: 'select', o: ['ร่าง', 'รอลงนาม', 'ลงนามครบ'] }],
+    cols: ['id', 'vendorName', 'round', 'form', 'date', 'pct', 'grade', 'status'], sort: (a, b) => String(b.date).localeCompare(String(a.date)) };
+  if (typeof ENT_SVC === 'object') ENT_SVC.vendorEval = '_m';
+  const _e = ensureD; ensureD = function () { _e.apply(this, arguments); if (D && !Array.isArray(D.vendorEval)) D.vendorEval = [] }; try { if (D) ensureD() } catch (e) { }
+  const VE = () => D.vendorEval || [], vOf = id => (D.vendors || []).find(v => v.id === id) || {};
+  const evOf = vid => VE().filter(r => r.vendor === vid).sort((a, b) => (+a.round || 0) - (+b.round || 0) || String(a.date).localeCompare(String(b.date)));
+  const meN = () => ((typeof me === 'function' && me()) || {}).name || '';
+  const stCol = s => s === 'ลงนามครบ' ? 'green' : s === 'รอลงนาม' ? 'orange' : 'gray';
+  const gBadge = p => { const g = grade(+p || 0); return p === '' || p == null ? '—' : `<span class="ve-g" style="--gc:${g[3]}">${(+p).toFixed(1)}% · ${g[1]}</span>` };
+
+  /* ── ประวัติการประเมินของสัญญา ── */
+  window.veHist = function (vid) {
+    const v = vOf(vid), L = evOf(vid);
+    const rows = L.map(r => `<tr><td><b>ครั้งที่ ${esc(r.round)}</b></td><td>${fmtD(r.date)}</td><td>${r.form === 'A' ? 'A · Value' : 'B · Subcon'}</td><td>${gBadge(r.pct)}</td><td><span class="badge b-${stCol(r.status)}">${esc(r.status || 'ร่าง')}</span></td>
+      <td style="text-align:right;white-space:nowrap"><button type="button" class="btn btn-ghost btn-sm" onclick="veDoc('${esc(r.id)}')">📄 เอกสาร</button> ${canEdit('vendorEval', r) ? `<button type="button" class="btn btn-ghost btn-sm" onclick="veForm('${esc(vid)}','${esc(r.id)}')">✏ แก้ไข / ลงนาม</button>` : ''}</td></tr>`).join('');
+    const tr = L.length >= 2 ? `<div class="ve-trend">${L.map(r => { const g = grade(+r.pct || 0); return `<div title="ครั้งที่ ${esc(r.round)} · ${(+r.pct || 0).toFixed(1)}%"><i style="height:${Math.max(4, +r.pct || 0)}%;background:${g[3]}"></i><small>#${esc(r.round)}</small></div>` }).join('')}</div>` : '';
+    xModal('📋 ประวัติการประเมิน · ' + (v.name || vid), `<div class="fg full"><div class="ve-hh"><div><b>${esc(v.name || '')}</b><div style="font-size:12px;color:var(--text3)">${esc(v.id || '')} · ${esc(v.scope || '')} · สัญญา ${fmtD(v.start)} – ${fmtD(v.end)}</div></div>
+      ${canEdit('vendorEval', null) ? `<div style="display:flex;gap:6px"><button type="button" class="btn btn-primary btn-sm" onclick="veForm('${esc(vid)}',null,'A')">+ ครั้งที่ ${L.length + 1} · แบบ A</button><button type="button" class="btn btn-primary btn-sm" onclick="veForm('${esc(vid)}',null,'B')">+ ครั้งที่ ${L.length + 1} · แบบ B</button></div>` : ''}</div>
+      ${tr}<div class="table-wrap"><table><thead><tr><th>ครั้งที่</th><th>วันที่</th><th>แบบ</th><th>ผลคะแนน</th><th>ลงนาม</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="6" class="empty">ยังไม่มีการประเมิน — กด “+ ครั้งที่ 1” เพื่อเริ่ม</td></tr>'}</tbody></table></div></div>`, '', null, 1);
+  };
+
+  /* ── ฟอร์มประเมิน (เพิ่ม / แก้ไข / ลงนาม) ── */
+  const rate = (k, v) => `<div class="ve-r" data-k="${k}">${[4, 3, 2, 1].map(n => `<button type="button" class="${+v === n ? 'on' : ''}" data-n="${n}" onclick="veRate(this)">${n}</button>`).join('')}</div>`;
+  window.veRate = function (b) { const p = b.parentNode; p.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); veSum() };
+  const curS = () => { const S = {}; document.querySelectorAll('.ve-r').forEach(p => { const b = p.querySelector('button.on'); if (b) S[p.dataset.k] = +b.dataset.n }); return S };
+  let FRM = 'A';
+  window.veSum = function () {
+    const S = curS(), c = calc(FRM, S), g = grade(c.pct), el = document.getElementById('ve-sum'); if (!el) return;
+    if (FRM === 'A') c.cats.forEach((x, i) => { const e = document.getElementById('ve-c' + i); if (e) e.textContent = `${x.sc.toFixed(1)} × ${x.w}% = ${Math.round(x.ws).toLocaleString()}` });
+    else itemsB().forEach((x, i) => { const e = document.getElementById('ve-i' + x.k); if (e) e.textContent = c.its[i].v ? (c.its[i].w * c.its[i].v) : '—' });
+    const n = document.querySelectorAll('.ve-r').length, d = Object.keys(S).length;
+    el.innerHTML = `<div><small>คะแนนรวม</small><b>${c.total.toLocaleString()}</b><small>/ ${c.full.toLocaleString()}</small></div><div><small>คะแนน %</small><b style="color:${g[3]}">${c.pct.toFixed(1)}%</b></div><div><small>ผลการประเมิน</small><b style="color:${g[3]}">${g[1]}</b><small>${g[2]}</small></div><div><small>ให้คะแนนแล้ว</small><b>${d}/${n}</b><small>ข้อ</small></div>`;
+  };
+  const resize = f => new Promise((ok, no) => { const r = new FileReader(); r.onerror = no; r.onload = () => { const im = new Image(); im.onerror = no; im.onload = () => { const m = 1280, s = Math.min(1, m / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * s); c.height = Math.round(im.height * s); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); ok(c.toDataURL('image/jpeg', .8)) }; im.src = r.result }; r.readAsDataURL(f) });
+  const PH = {};
+  window.vePhoto = async function (i, inp) { const f = inp.files && inp.files[0]; if (!f) return; if (!/^image\//.test(f.type)) { toast('❌ ไฟล์ต้องเป็นรูปภาพ'); return } try { PH[i] = await resize(f); const b = document.getElementById('ve-pv' + i); if (b) b.innerHTML = `<img src="${PH[i]}" alt="">` } catch (e) { toast('❌ อ่านรูปไม่ได้') } };
+  window.vePhotoDel = function (i) { PH[i] = ''; const b = document.getElementById('ve-pv' + i); if (b) b.innerHTML = '<span>＋ เพิ่มรูป</span>' };
+  const val = id => { const e = document.getElementById(id); return e ? String(e.value || '').trim() : '' };
+  window.veForm = function (vid, id, form) {
+    const v = vOf(vid), rec = id ? VE().find(r => r.id === id) : null; if (!rec && !canEdit('vendorEval', null)) { denied(); return }
+    const L = evOf(vid), R = rec || { vendor: vid, form: form || 'A', round: L.length ? Math.max(...L.map(x => +x.round || 0)) + 1 : 1, date: todayS, periodFrom: (L.length ? addD(L[L.length - 1].periodTo || L[L.length - 1].date, 1) : v.start) || '', periodTo: todayS,
+      project: v.scope || '', area: 'Summer LaSalle (SLS)', evaluator: meN(), supervisor: '', ownerName: meN(), ownerPos: '', vendorSigner: '', vendorPos: '' };
+    FRM = R.form; const S = parseS(R); [1, 2, 3].forEach(i => PH[i] = R['photo' + i] || '');
+    const inp = (k, l, t, x) => `<div class="fg"><label class="fl">${l}</label><input class="fc" id="ve-${k}" type="${t || 'text'}" value="${esc(R[k] == null ? '' : R[k])}" ${x || ''}></div>`;
+    const ta = (k, l) => `<div class="fg full"><label class="fl">${l}</label><textarea class="fc" id="ve-${k}" rows="2" maxlength="1000">${esc(R[k] || '')}</textarea></div>`;
+    let items = '';
+    if (FRM === 'A') items = FA.cats.map((c, i) => `<tr class="ve-cat"><td>${i + 1}</td><td><b>${esc(c[0])}</b></td><td>${c[1]}%</td><td></td><td id="ve-c${i}" class="ve-ws"></td></tr>` + c.slice(2).map((s, j) => `<tr><td>${i + 1}.${j + 1}</td><td>${esc(s[0])}</td><td>${s[1]}</td><td>${rate((i + 1) + '.' + (j + 1), S[(i + 1) + '.' + (j + 1)])}</td><td></td></tr>`).join('')).join('');
+    else { let n = 0; items = FB.groups.map(g => `<tr class="ve-cat"><td></td><td colspan="4"><b>${esc(g[0])}</b></td></tr>` + g[1].map(x => { n++; return `<tr><td>${n}</td><td>${esc(x[1])}<div class="ve-en">${esc(x[0])}</div></td><td>${x[2]}%</td><td>${rate(String(n), S[String(n)])}</td><td id="ve-i${n}" class="ve-ws"></td></tr>` }).join('')).join('') }
+    const lv = `<div class="ve-lv">${LV.map(l => `<span><b>${l[0]}</b> ${l[1]} · ${l[2]}</span>`).join('')}</div>`;
+    const ph = [1, 2, 3].map(i => `<div class="ve-ph"><label class="ve-pv" id="ve-pv${i}">${PH[i] ? `<img src="${esc(PH[i])}" alt="">` : '<span>＋ เพิ่มรูป</span>'}<input type="file" accept="image/*" hidden onchange="vePhoto(${i},this)"></label><input class="fc" id="ve-cap${i}" placeholder="คำอธิบายรูป ${i}" value="${esc(R['cap' + i] || '')}" maxlength="120"><button type="button" class="sig-clr" onclick="vePhotoDel(${i})">ลบรูป</button></div>`).join('');
+    const sg = (k, who, nk, pk, ak) => `<div class="ve-sg"><div class="fl" style="font-weight:700">${who}</div>${R[k] ? `<div class="ve-sgold">${sigImg(R[k], 'ลงนามแล้ว ' + (R[ak] ? fmtDT(R[ak]) : ''))}<small>เซ็นใหม่ด้านล่างเพื่อแทนที่</small></div>` : ''}${sigHTML('ve-s' + k, 'ลายเซ็น')}<div class="grid-2" style="gap:6px;margin-top:6px"><input class="fc" id="ve-${nk}" placeholder="ชื่อ-นามสกุล (ตัวบรรจง)" value="${esc(R[nk] || '')}"><input class="fc" id="ve-${pk}" placeholder="ตำแหน่ง" value="${esc(R[pk] || '')}"></div></div>`;
+    const body = `<div class="fg full ve-top"><b>${esc(v.name || vid)}</b> · <span class="tag">${esc(vid)}</span> · ${FRM === 'A' ? FA.n : FB.n}</div>
+      ${inp('round', 'ครั้งที่ประเมิน *', 'number', 'min="1"')}${inp('date', 'วันที่ประเมิน *', 'date')}${inp('periodFrom', 'ช่วงประเมิน จาก', 'date')}${inp('periodTo', 'ถึง', 'date')}
+      ${inp('project', 'ชื่อโครงการ / สัญญา')}${inp('area', 'พื้นที่ / หน่วยงาน')}${inp('evaluator', 'ผู้ประเมิน')}${inp('supervisor', 'ผู้ควบคุมงาน')}
+      <div class="fg full">${lv}<div class="table-wrap"><table class="ve-tb"><thead><tr><th>ข้อ</th><th>หัวข้อประเมิน</th><th>น้ำหนัก</th><th>คะแนน (4–1)</th><th>${FRM === 'A' ? 'หมวด × น้ำหนัก' : 'Weight × Score'}</th></tr></thead><tbody>${items}</tbody></table></div><div class="ve-sum" id="ve-sum"></div></div>
+      ${ta('strength', 'จุดเด่น / ผลงานที่ดี')}${ta('improve', 'สิ่งที่ต้องปรับปรุง / แผนแก้ไข (Corrective Action)')}${inp('dueImprove', 'กำหนดแล้วเสร็จการปรับปรุง', 'date')}<div class="fg"></div>${ta('comment', 'ความเห็นโดยรวม (Overall Comment)')}
+      <div class="fg full"><label class="fl">📷 รูปผลงาน (สูงสุด 3 รูป)</label><div class="ve-phs">${ph}</div></div>
+      <div class="fg full"><label class="fl">✍ ลงนามรับทราบผลการประเมิน</label><div class="ve-sgs">${sg('sigOwner', 'ผู้ว่าจ้าง (BHIRAJ BURI · PSD)', 'ownerName', 'ownerPos', 'ownerAt')}${sg('sigVendor', 'ผู้รับจ้าง (' + esc(v.name || '') + ')', 'vendorSigner', 'vendorPos', 'vendorAt')}</div></div>`;
+    xModal((rec ? '✏ แก้ไขการประเมิน · ' : '➕ ประเมินผู้รับจ้าง · ') + 'ครั้งที่ ' + R.round, body, '💾 บันทึกผลประเมิน', () => {
+      const Sc = curS(), c = calc(FRM, Sc), g = grade(c.pct); if (!Object.keys(Sc).length) throw new Error('ให้คะแนนอย่างน้อย 1 ข้อ');
+      const rd = +val('ve-round'); if (!rd) throw new Error('ใส่ครั้งที่ประเมิน'); if (!val('ve-date')) throw new Error('ใส่วันที่ประเมิน');
+      if (VE().some(x => x.vendor === vid && +x.round === rd && (!rec || x.id !== rec.id))) throw new Error('ครั้งที่ ' + rd + ' มีอยู่แล้ว');
+      const o = rec || { id: nextId('vendorEval'), vendor: vid, form: FRM };
+      ['round', 'date', 'periodFrom', 'periodTo', 'project', 'area', 'evaluator', 'supervisor', 'strength', 'improve', 'dueImprove', 'comment', 'cap1', 'cap2', 'cap3', 'ownerName', 'ownerPos', 'vendorSigner', 'vendorPos'].forEach(k => o[k] = k === 'round' ? rd : val('ve-' + k));
+      [1, 2, 3].forEach(i => o['photo' + i] = PH[i] || '');
+      const so = sigVal('ve-ssigOwner'), sv = sigVal('ve-ssigVendor'), nw = isoDT(new Date());
+      if (so) { o.sigOwner = so; o.ownerAt = nw } if (sv) { o.sigVendor = sv; o.vendorAt = nw }
+      Object.assign(o, { vendorName: v.name || '', scores: JSON.stringify(Sc), total: c.total, pct: c.pct, grade: g[1] + ' (' + g[2] + ')', status: o.sigOwner && o.sigVendor ? 'ลงนามครบ' : (o.sigOwner || o.sigVendor || c.done) ? 'รอลงนาม' : 'ร่าง' });
+      if (!rec) D.vendorEval.push(o);
+      const last = evOf(vid).slice(-1)[0]; if (last && v.id) v.score = Math.round(+last.pct || 0);
+      save(); closeModal(); render(); toast('บันทึกผลประเมินครั้งที่ ' + rd + ' · ' + c.pct.toFixed(1) + '% (' + g[1] + ')'); setTimeout(() => veDoc(o.id), 200);
+    }, 1);
+    setTimeout(() => { sigInit('ve-ssigOwner'); sigInit('ve-ssigVendor'); veSum() }, 60);
+  };
+
+  /* ── เอกสารทางการ (พิมพ์ / บันทึก PDF) ── */
+  window.veDoc = function (id) {
+    const r = VE().find(x => x.id === id); if (!r) return; const v = vOf(r.vendor), S = parseS(r), c = calc(r.form, S), g = grade(c.pct), P_ = (typeof P === 'function' && P()) || {};
+    const ck = (k, n) => +S[k] === n ? '✔' : '';
+    let tb = '';
+    if (r.form === 'A') tb = `<table class="vd-t"><thead><tr><th style="width:38px">ข้อ</th><th>หัวข้อประเมิน (Criteria Attribution)</th><th style="width:60px">น้ำหนัก</th>${[4, 3, 2, 1].map(n => `<th style="width:30px">${n}</th>`).join('')}<th style="width:120px">Weight × Score</th></tr></thead><tbody>${FA.cats.map((ct, i) => `<tr class="vd-c"><td>${i + 1}</td><td>${esc(ct[0])}</td><td>${ct[1]}%</td><td colspan="4">คะแนนหมวด ${c.cats[i].sc.toFixed(1)} / 100</td><td><b>${Math.round(c.cats[i].ws).toLocaleString()}</b></td></tr>` + ct.slice(2).map((s, j) => { const k = (i + 1) + '.' + (j + 1); return `<tr><td>${k}</td><td>${esc(s[0])}</td><td>${s[1]}</td>${[4, 3, 2, 1].map(n => `<td class="vd-ck">${ck(k, n)}</td>`).join('')}<td></td></tr>` }).join('')).join('')}
+      <tr class="vd-tot"><td colspan="2">รวม (Full Score = Weight × Score = 10,000)</td><td>100%</td><td colspan="4"></td><td>${c.total.toLocaleString()}</td></tr></tbody></table>`;
+    else { let n = 0; tb = `<table class="vd-t"><thead><tr><th style="width:30px">ข้อ</th><th>หัวข้อพิจารณา (Considerations)</th><th style="width:56px">น้ำหนัก</th>${[4, 3, 2, 1].map(x => `<th style="width:30px">${x}</th>`).join('')}<th style="width:80px">Weight × Score</th></tr></thead><tbody>${FB.groups.map(gp => `<tr class="vd-c"><td colspan="8">${esc(gp[0])}</td></tr>` + gp[1].map(x => { n++; const k = String(n), sc = +S[k] || 0; return `<tr><td>${n}</td><td>${esc(x[1])}<div class="vd-en">${esc(x[0])}</div></td><td>${x[2]}%</td>${[4, 3, 2, 1].map(q => `<td class="vd-ck">${ck(k, q)}</td>`).join('')}<td>${sc ? x[2] * sc : '—'}</td></tr>` }).join('')).join('')}
+      <tr class="vd-tot"><td colspan="2">คะแนนรวม (เต็ม 400)</td><td>100%</td><td colspan="4"></td><td>${c.total}</td></tr></tbody></table>` }
+    const ph = [1, 2, 3].filter(i => r['photo' + i]).map(i => `<figure><img src="${esc(r['photo' + i])}" alt=""><figcaption>รูปที่ ${i} ${esc(r['cap' + i] || '')}</figcaption></figure>`).join('');
+    const sb = (who, sig, nm, pos, at) => `<div class="vd-sb"><div class="vd-sl">${sig && /^(data:image\/|https:\/\/)/.test(sig) ? `<img src="${esc(sig)}" alt="">` : ''}</div><div>(${esc(nm || '.......................................................')})</div><div>${esc(pos || 'ตำแหน่ง ..........................................')}</div><div class="vd-who">${who}</div><div>วันที่ ${at ? fmtD(String(at).slice(0, 10)) : '........../........../..........'}</div></div>`;
+    const hist = evOf(r.vendor).filter(x => +x.round <= +r.round), prev = hist.length > 1 ? hist[hist.length - 2] : null;
+    let el = document.getElementById('ve-doc'); if (!el) { el = document.createElement('div'); el.id = 've-doc'; document.body.appendChild(el) }
+    el.innerHTML = `<div class="vd-bar"><b>📄 เอกสารผลการประเมินผู้รับจ้าง · ${esc(r.id)}</b><span style="flex:1"></span><button type="button" class="btn btn-primary btn-sm" onclick="window.print()">🖨 พิมพ์ / บันทึก PDF</button>${canEdit('vendorEval', r) ? `<button type="button" class="btn btn-ghost btn-sm" onclick="veDocX();veForm('${esc(r.vendor)}','${esc(r.id)}')">✍ ลงนาม / แก้ไข</button>` : ''}<button type="button" class="btn btn-ghost btn-sm" onclick="veDocX()">✕ ปิด</button></div>
+    <div class="vd-pg">
+      <div class="vd-h"><div class="vd-logo">PSD<br>eNGINNo</div><div class="vd-ht"><b>BHIRAJ BURI · Property Service Division (PSD)</b><div>${esc(P_.en || 'Workplace · Summer LaSalle (SLS)')}</div><h1>${esc(r.form === 'A' ? FA.t : FB.t)}</h1></div><div class="vd-no">เลขที่เอกสาร<br><b>${esc(r.id)}</b><br>ครั้งที่ <b>${esc(r.round)}</b></div></div>
+      <table class="vd-i"><tr><th>ผู้รับจ้าง</th><td>${esc(v.name || r.vendorName || '')} <small>(${esc(r.vendor)})</small></td><th>วันที่ประเมิน</th><td>${fmtD(r.date)}</td></tr>
+        <tr><th>ชื่อโครงการ / สัญญา</th><td>${esc(r.project || v.scope || '')}</td><th>ช่วงที่ประเมิน</th><td>${r.periodFrom ? fmtD(r.periodFrom) : '—'} ถึง ${r.periodTo ? fmtD(r.periodTo) : '—'}${r.periodFrom && r.periodTo ? ` (${dBetween(r.periodFrom, r.periodTo) + 1} วัน)` : ''}</td></tr>
+        <tr><th>พื้นที่ / หน่วยงาน</th><td>${esc(r.area || '')}</td><th>มูลค่าสัญญา</th><td>${v.value ? '฿' + fmtN(v.value) + ' / เดือน' : '—'} · ${fmtD(v.start)} – ${fmtD(v.end)}</td></tr>
+        <tr><th>ผู้ประเมิน</th><td>${esc(r.evaluator || '')}</td><th>ผู้ควบคุมงาน</th><td>${esc(r.supervisor || '')}</td></tr></table>
+      <div class="vd-lv"><b>PERFORMANCE DEFINITIONS</b>${LV.map(l => `<span><b>${l[0]}</b> ${l[1]} — ${l[3]}</span>`).join('')}</div>
+      ${tb}
+      <div class="vd-res"><div><small>คะแนนรวม</small><b>${c.total.toLocaleString()} / ${c.full.toLocaleString()}</b></div><div><small>คะแนนที่ได้</small><b style="color:${g[3]}">${c.pct.toFixed(1)}%</b></div><div><small>ผลการประเมิน</small><b style="color:${g[3]}">${g[1]} · ${g[2]}</b></div><div><small>เทียบครั้งก่อน</small><b>${prev ? ((c.pct - (+prev.pct || 0)) >= 0 ? '▲ ' : '▼ ') + Math.abs(c.pct - (+prev.pct || 0)).toFixed(1) + '%' : '—'}</b></div></div>
+      <div class="vd-gr">เกณฑ์: ${GR.map(x => `${x[0] ? '≥ ' + x[0] + '%' : '< 60%'} ${x[1]} (${x[2]})`).join(' · ')}</div>
+      <div class="vd-tx"><div><b>จุดเด่น / ผลงานที่ดี</b><p>${esc(r.strength || '—')}</p></div><div><b>สิ่งที่ต้องปรับปรุง / แผนแก้ไข</b><p>${esc(r.improve || '—')}${r.dueImprove ? `<br><small>กำหนดแล้วเสร็จ ${fmtD(r.dueImprove)}</small>` : ''}</p></div></div>
+      <div class="vd-tx1"><b>ความเห็นโดยรวม (Overall Comment)</b><p>${esc(r.comment || '—')}</p></div>
+      ${ph ? `<div class="vd-ph"><b>ภาพผลงาน / หลักฐานการปฏิบัติงาน</b><div>${ph}</div></div>` : ''}
+      <div class="vd-ack">ผู้ลงนามด้านล่างรับทราบผลการประเมินครั้งนี้ และตกลงใช้เป็นข้อมูลในการปรับปรุงการทำงาน และประกอบการพิจารณาต่อสัญญา / ประเมินสัญญา</div>
+      <div class="vd-sbs">${sb('ผู้ว่าจ้าง', r.sigOwner, r.ownerName, r.ownerPos, r.ownerAt)}${sb('ผู้รับจ้าง', r.sigVendor, r.vendorSigner, r.vendorPos, r.vendorAt)}</div>
+      <div class="vd-ft">PSD eNGINNo 3D-iFM · ${esc(r.id)} · สถานะ: ${esc(r.status || 'ร่าง')} · พิมพ์เมื่อ ${fmtDT(isoDT(new Date()))}</div>
+    </div>`;
+    el.hidden = false; document.body.classList.add('ve-printing');
+  };
+  window.veDocX = function () { const el = document.getElementById('ve-doc'); if (el) { el.hidden = true; el.innerHTML = '' } document.body.classList.remove('ve-printing') };
+
+  /* ── ผูกกับหน้า Vendor & Contract ── */
+  if (typeof rowActs === 'function') { const _ra = rowActs; rowActs = function (ent, r) { const h = _ra.apply(this, arguments); if (ent !== 'vendors') return h; const n = evOf(r.id).length; return `<button class="btn btn-ok btn-ic" title="ประเมินผู้รับจ้าง / ประวัติ" onclick="veHist('${esc(r.id)}')">📋 ประเมิน${n ? ' (' + n + ')' : ''}</button> ` + h } }
+  if (VIEWS.vendors) { const _v = VIEWS.vendors; VIEWS.vendors = function () {
+    const h = _v.apply(this, arguments), V = (D.vendors || []);
+    const rows = V.map(v => { const L = evOf(v.id), l = L[L.length - 1], p = L[L.length - 2]; return { v, L, l, p } });
+    const all = VE(), pend = all.filter(x => x.status !== 'ลงนามครบ').length, ev = rows.filter(x => x.l), avgP = ev.length ? avg(ev.map(x => +x.l.pct || 0)) : null;
+    const spark = L => L.length ? `<span class="ve-sp">${L.slice(-6).map(r => `<i style="height:${Math.max(8, +r.pct || 0)}%;background:${grade(+r.pct || 0)[3]}" title="#${esc(r.round)} ${(+r.pct || 0).toFixed(1)}%"></i>`).join('')}</span>` : '';
+    const sec = `<div class="card" style="margin-top:14px"><div class="card-t">📋 ผลการประเมินผู้รับจ้าง (Vendor Evaluation)<small>แบบ A Value Analysis · แบบ B Subcontractor · ลงนาม 2 ฝ่าย · ใช้ประกอบการต่อสัญญา</small></div>
+      <div class="kpi-grid" style="margin-bottom:10px">${kpi('ประเมินแล้ว', ev.length + ' / ' + V.length, 'สัญญา · รวม ' + all.length + ' ครั้ง', 'var(--accent)')}${kpi('คะแนนเฉลี่ยล่าสุด', avgP == null ? '—' : avgP.toFixed(1) + '%', avgP == null ? '' : grade(avgP)[1], avgP == null ? 'var(--text3)' : grade(avgP)[3])}${kpi('รอลงนาม', pend, 'ฉบับ', pend ? 'var(--orange)' : 'var(--green)')}${kpi('ต่ำกว่า 70%', ev.filter(x => +x.l.pct < 70).length, 'ต้องมีแผนปรับปรุง', 'var(--red)')}</div>
+      <div class="table-wrap"><table><thead><tr><th>ผู้รับจ้าง</th><th>Service</th><th>ครั้งล่าสุด</th><th>ผลล่าสุด</th><th>เทียบครั้งก่อน</th><th>แนวโน้ม</th><th>ลงนาม</th><th></th></tr></thead><tbody>${rows.map(({ v, L, l, p }) => `<tr><td><b>${esc(v.name)}</b><div style="font-size:11px;color:var(--text3)">${esc(v.id)} · สัญญาถึง ${fmtD(v.end)}</div></td><td>${chip(v.service)}</td><td>${l ? 'ครั้งที่ ' + esc(l.round) + ' · ' + fmtD(l.date) : '<span style="color:var(--text3)">ยังไม่ประเมิน</span>'}</td><td>${l ? gBadge(l.pct) : '—'}</td>
+        <td>${l && p ? (() => { const d = (+l.pct || 0) - (+p.pct || 0); return `<b style="color:${d >= 0 ? 'var(--green)' : 'var(--red)'}">${d >= 0 ? '▲' : '▼'} ${Math.abs(d).toFixed(1)}%</b>` })() : '—'}</td><td>${spark(L)}</td><td>${l ? `<span class="badge b-${stCol(l.status)}">${esc(l.status || 'ร่าง')}</span>` : ''}</td>
+        <td style="text-align:right;white-space:nowrap">${l ? `<button class="btn btn-ghost btn-sm" onclick="veDoc('${esc(l.id)}')">📄</button> ` : ''}<button class="btn btn-ghost btn-sm" onclick="veHist('${esc(v.id)}')">📋 ประวัติ / + ประเมิน</button></td></tr>`).join('') || '<tr><td colspan="8" class="empty">ยังไม่มีสัญญาผู้รับจ้าง</td></tr>'}</tbody></table></div></div>`;
+    return h + sec } }
+  /* ช่อง "คะแนนประเมิน (%)" ในฟอร์มสัญญา → มาจากผลประเมินล่าสุด */
+  const fs = SCH.vendors && SCH.vendors.fields.find(f => f.k === 'score'); if (fs) fs.l = 'คะแนนประเมิน (%) — อัปเดตอัตโนมัติจากผลประเมินล่าสุด';
+
+  const st = document.createElement('style');
+  st.textContent = `.ve-g{display:inline-block;padding:2px 8px;border-radius:7px;font-weight:700;font-size:12px;color:#fff;background:var(--gc)}
+  .ve-hh{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}.ve-trend{display:flex;gap:8px;align-items:flex-end;height:90px;padding:6px 10px;border:1px solid var(--border);border-radius:10px;margin-bottom:10px}.ve-trend>div{flex:1;max-width:46px;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:2px}.ve-trend i{display:block;width:100%;border-radius:5px 5px 0 0}.ve-trend small{font-size:10px;color:var(--text3)}
+  .ve-sp{display:inline-flex;gap:2px;align-items:flex-end;height:24px;width:70px}.ve-sp i{flex:1;border-radius:2px}
+  .ve-top{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:8px 12px}
+  .ve-lv{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:11.5px;color:var(--text2);margin-bottom:6px}.ve-lv b{color:var(--accent)}
+  .ve-tb td,.ve-tb th{font-size:12.5px;vertical-align:middle}.ve-tb .ve-cat td{background:var(--bg2);font-weight:600}.ve-en{font-size:10.5px;color:var(--text3)}.ve-ws{font-weight:700;white-space:nowrap;text-align:right}
+  .ve-r{display:inline-flex;border:1px solid var(--border);border-radius:8px;overflow:hidden}.ve-r button{border:0;border-right:1px solid var(--border);background:var(--bg);color:var(--text2);width:32px;height:28px;font:inherit;font-weight:700;cursor:pointer}.ve-r button:last-child{border-right:0}.ve-r button.on{background:var(--accent);color:#fff}
+  .ve-r button[data-n="4"].on{background:#16A34A}.ve-r button[data-n="3"].on{background:#22C55E}.ve-r button[data-n="2"].on{background:#EAB308}.ve-r button[data-n="1"].on{background:#EF4444}
+  .ve-sum{position:sticky;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px;background:var(--bg2);border:1px solid var(--accent);border-radius:10px;padding:8px 12px}.ve-sum>div{display:flex;flex-direction:column}.ve-sum small{font-size:11px;color:var(--text3)}.ve-sum b{font-size:20px}
+  .ve-phs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.ve-ph{display:flex;flex-direction:column;gap:4px}.ve-pv{display:grid;place-items:center;aspect-ratio:4/3;border:1.5px dashed var(--border);border-radius:10px;cursor:pointer;overflow:hidden;color:var(--text3);font-size:13px;background:var(--bg)}.ve-pv img{width:100%;height:100%;object-fit:cover}
+  .ve-sgs{display:grid;grid-template-columns:1fr 1fr;gap:14px}.ve-sg{border:1px solid var(--border);border-radius:10px;padding:8px 10px}.ve-sgold{display:flex;align-items:center;gap:8px;margin-bottom:6px}.ve-sgold img{max-height:50px;background:#fff;border-radius:6px}.ve-sgold small{color:var(--text3);font-size:11px}
+  @media(max-width:900px){.ve-phs,.ve-sgs,.ve-sum{grid-template-columns:1fr 1fr}}
+  #ve-doc{position:fixed;inset:0;z-index:9999;background:#525659;overflow:auto;color:#111}#ve-doc[hidden]{display:none}
+  .vd-bar{position:sticky;top:0;display:flex;gap:8px;align-items:center;padding:8px 14px;background:#1f2937;color:#fff;z-index:2}
+  .vd-pg{width:210mm;min-height:297mm;margin:16px auto;background:#fff;padding:12mm 13mm;box-shadow:0 4px 24px rgba(0,0,0,.4);font-family:'Sarabun',system-ui,sans-serif;font-size:11.5px;line-height:1.4;color:#111}
+  .vd-h{display:flex;gap:12px;align-items:center;border-bottom:3px solid #F97316;padding-bottom:8px;margin-bottom:8px}.vd-logo{width:58px;height:58px;border-radius:10px;background:#F97316;color:#fff;font-weight:800;font-size:11px;display:grid;place-items:center;text-align:center;line-height:1.1}
+  .vd-ht{flex:1}.vd-ht div{font-size:11px;color:#555}.vd-ht h1{font-size:15px;margin:3px 0 0;color:#0b1f4d}.vd-no{border:1px solid #999;border-radius:6px;padding:4px 8px;font-size:10.5px;text-align:center;min-width:100px}
+  .vd-i{width:100%;border-collapse:collapse;margin-bottom:6px}.vd-i th,.vd-i td{border:1px solid #bbb;padding:3px 6px;text-align:left;font-size:11px}.vd-i th{background:#f3f4f6;width:16%;font-weight:600}
+  .vd-lv{display:grid;grid-template-columns:1fr 1fr;gap:1px 12px;border:1px solid #bbb;padding:4px 8px;margin-bottom:6px;font-size:10px}.vd-lv>b{grid-column:1/-1;color:#0b1f4d}
+  .vd-pg table td,.vd-pg table th{color:#111!important}.vd-pg .vd-t th{color:#fff!important}.vd-pg table tr:hover td{background:inherit}.vd-pg table tr{background:transparent!important}.vd-t{width:100%;border-collapse:collapse}.vd-t th,.vd-t td{border:1px solid #999;padding:2.5px 5px;font-size:10.5px;vertical-align:top}.vd-t th{background:#0b1f4d;color:#fff;text-align:center}.vd-t td:nth-child(n+3){text-align:center}.vd-c td{background:#fff3e8;font-weight:700}.vd-en{font-size:9px;color:#666}.vd-ck{font-weight:800;color:#0b1f4d;font-size:12px}.vd-tot td{background:#e5e7eb;font-weight:800}
+  .vd-res{display:grid;grid-template-columns:repeat(4,1fr);border:2px solid #0b1f4d;border-radius:6px;margin:8px 0 3px}.vd-res>div{padding:5px 8px;border-right:1px solid #ccc;display:flex;flex-direction:column}.vd-res>div:last-child{border-right:0}.vd-res small{font-size:10px;color:#555}.vd-res b{font-size:15px}
+  .vd-gr{font-size:9.5px;color:#555;margin-bottom:6px}.vd-tx{display:grid;grid-template-columns:1fr 1fr;gap:8px}.vd-tx>div,.vd-tx1{border:1px solid #bbb;border-radius:5px;padding:4px 8px;margin-bottom:6px}.vd-tx p,.vd-tx1 p{margin:2px 0 0;white-space:pre-wrap;min-height:28px}
+  .vd-ph>div{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:4px}.vd-ph figure{margin:0;border:1px solid #bbb;border-radius:5px;overflow:hidden}.vd-ph img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}.vd-ph figcaption{font-size:9.5px;padding:2px 5px}
+  .vd-ack{margin:8px 0 4px;font-size:10.5px;font-style:italic}.vd-sbs{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin-top:4px}.vd-sb{text-align:center;font-size:11px}.vd-sl{height:58px;border-bottom:1px dotted #333;display:flex;align-items:flex-end;justify-content:center}.vd-sl img{max-height:56px;max-width:220px}.vd-who{font-weight:700;color:#0b1f4d}
+  .vd-ft{margin-top:10px;border-top:1px solid #ccc;padding-top:3px;font-size:9px;color:#777;text-align:right}
+  @media print{@page{size:A4;margin:0}html:has(body.ve-printing){background:#fff!important}html body.ve-printing{background:#fff!important}body.ve-printing>*:not(#ve-doc){display:none!important}html body.ve-printing #ve-doc{display:block!important;position:static;background:#fff;overflow:visible}.vd-bar{display:none!important}.vd-pg{margin:0;box-shadow:none;width:auto;min-height:auto}.vd-t tr,.vd-ph,.vd-sbs{break-inside:avoid}}`;
+  document.head.appendChild(st);
+})();
 </script><script>/* ═══ V3.0 · 3D-iFM ฉากอาคาร / ชั้น แบบ iENGINNo 3D-IFM ═══
    • คนทำงานจริงในห้องที่มีผู้เช่า (นั่งโต๊ะ + จอคอมกะพริบ) — ห้องว่างไม่มีคน · ตัดทรงกระบอก (“เสา”) เดิมออก
    • ช่าง / แม่บ้าน / รปภ. / คนสวน เดินจริง พร้อมป้ายชื่อ ทั้งในอาคารและนอกอาคาร
