@@ -4806,7 +4806,7 @@ else setTimeout(()=>syncBoot(()=>{buildChrome();render()}),50);
       const o = {}; Object.keys(DEF).forEach(k => { const e = document.getElementById('mg-' + k); if (e) o[k] = k === 'skills' ? e.value.trim() : +e.value }); if (!D.modCfg) D.modCfg = {}; D.modCfg.mgmt = o; save(); closeModal(); render(); toast('บันทึกการตั้งค่าแล้ว') }, 1);
   };
   /* eNGINNo SMART BUILDING — เลือกระบบที่แสดงในหน้า 3D-iFM (ตั้งค่า › โครงสร้างแพลตฟอร์ม IFM) */
-  const SB = [['rel', '🧰', 'Reliability System', 'Hard / Soft Service · Inventory'], ['qshe', '🛡', 'Quality & Risk System', 'QSHE Management (เปิดหน้าจอใหม่)'], ['ce', '💰', 'Cost Efficiency System', 'Budget · Cost · NBV'], ['esg', '🌱', 'ESG System', 'Energy · Carbon · Waste'], ['sa', '🎓', 'Staff Academy System', 'Training · Competency · Exam']];
+  const SB = [['rel', '🧰', 'Reliability System', 'Hard / Soft Service · Inventory'], ['qshe', '🛡', 'Quality & Risk System', 'QSHE Management (เปิดหน้าจอใหม่)'], ['ce', '💰', 'Cost Efficiency System', 'Budget · Cost · NBV'], ['esg', '🌱', 'ESG System', 'Energy · Carbon · Waste'], ['sa', '🎓', 'Staff Academy System', 'Training · Competency · Exam'], ['rpt', '📊', 'REPORT & MONITOR', 'Dashboard แนวโน้ม 11 KPI (ปี / เดือน / วัน)']];
   const sbOn = k => { const m = (D.modCfg && D.modCfg.mgmt && D.modCfg.mgmt.sb) || {}; return m[k] !== 0 };
   window.sbSet = function (keys, on) { if (!cap('set')) { denied(); render(); return } if (!D.modCfg) D.modCfg = {}; if (!D.modCfg.mgmt) D.modCfg.mgmt = {}; const m = Object.assign({}, D.modCfg.mgmt.sb || {}); keys.forEach(k => m[k] = on ? 1 : 0); D.modCfg.mgmt.sb = m;
     if (WPF.mod && !on) WPF.mod = null; save(); render(); toast((on ? 'แสดง ' : 'ซ่อน ') + keys.map(k => SB.find(x => x[0] === k)[2]).join(', ') + ' ในหน้า 3D-iFM') };
@@ -4815,7 +4815,7 @@ else setTimeout(()=>syncBoot(()=>{buildChrome();render()}),50);
     Q.push(() => { const e = document.getElementById('grp-sb'); if (e) e.indeterminate = n > 0 && n < SB.length });
     return _pc.apply(this, arguments) + `<div class="card" style="margin-top:16px"><div class="card-t">🏢 eNGINNo SMART BUILDING <small>ติ๊กเลือกระบบที่แสดงในหน้า 3D-iFM</small></div>
       <div class="svc-grps"><div class="svc-grp g-hard" style="grid-column:1/-1"><label class="ck-main"><input type="checkbox" id="grp-sb" ${n === SB.length ? 'checked' : ''} ${E ? '' : 'disabled'} onchange="sbSet(${JSON.stringify(SB.map(x => x[0])).replace(/"/g, "'")},this.checked)"><span class="pill pill-hard">SMART BUILDING</span><small>${n}/${SB.length} แสดง</small></label>
-      ${SB.map(([k, ic, nm, th]) => `<label class="ck-sub ${sbOn(k) ? 'on' : ''}" style="--sc:${{ rel: '#F97316', qshe: '#EF4444', ce: '#F59E0B', esg: '#22C55E', sa: '#3B82F6' }[k]}"><input type="checkbox" ${sbOn(k) ? 'checked' : ''} ${E ? '' : 'disabled'} onchange="sbSet(['${k}'],this.checked)"><span class="ic">${ic}</span><span class="tx"><b>${nm}</b><small>${th}</small></span></label>`).join('')}</div></div>
+      ${SB.map(([k, ic, nm, th]) => `<label class="ck-sub ${sbOn(k) ? 'on' : ''}" style="--sc:${{ rel: '#F97316', qshe: '#EF4444', ce: '#F59E0B', esg: '#22C55E', sa: '#3B82F6', rpt: '#06B6D4' }[k]}"><input type="checkbox" ${sbOn(k) ? 'checked' : ''} ${E ? '' : 'disabled'} onchange="sbSet(['${k}'],this.checked)"><span class="ic">${ic}</span><span class="tx"><b>${nm}</b><small>${th}</small></span></label>`).join('')}</div></div>
       <div class="sec-sub" style="margin-top:10px">ระบบที่ไม่ได้ติ๊กจะไม่แสดงในแผงซ้ายของหน้า 3D-iFM (ยังเปิดได้จากเมนูหลังบ้าน) · Reliability System = แผง Hard / Soft Service + Inventory</div></div>` } }
   const gear = () => cap('set') ? `<button class="btn btn-ghost btn-sm" onclick="mgSet()">⚙ ตั้งค่า</button>` : '';
 
@@ -4920,6 +4920,7 @@ else setTimeout(()=>syncBoot(()=>{buildChrome();render()}),50);
   /* ══════════ ESG ══════════ */
   const mtr = ms => ms.map(m => (D.meters || []).find(x => x.month === m) || { month: m });
   function carbon(ms) { const c = CF(), M = mtr(ms); return ms.map((m, i) => { const x = M[i], w = (D.waste || []).filter(r => String(r.date).slice(0, 7) === m && r.method === 'ฝังกลบ'); return { m, s1: (+x.gas || 0) * c.efGas / 1000, s2: (+x.elec || 0) * c.efElec / 1000, s3: ((+x.water || 0) * c.efWater + sum(w, r => +r.kg || 0) * c.efLand) / 1000 } }) }
+  window.mgCF = CF; window.mgCarbon = carbon; window.sbOn = sbOn;
   const div12 = () => { const W = (D.waste || []).filter(r => String(r.date).slice(0, 7) >= months(12)[0]), t = sum(W, r => +r.kg || 0); return { t, d: t ? sum(W.filter(r => r.method !== 'ฝังกลบ'), r => +r.kg || 0) / t * 100 : null } };
   const trnHrs = (ms) => { const T = (D.training || []).filter(t => t.status === 'Done' && String(t.date).slice(0, 7) >= ms[0]); return sum(T, t => (+t.hours || 0) * att(t).length) };
   VIEWS.esg_kpi = () => {
@@ -5122,6 +5123,183 @@ else setTimeout(()=>syncBoot(()=>{buildChrome();render()}),50);
   }
   const _ld = typeof load === 'function' ? load : null; if (_ld) load = function () { const r = _ld.apply(this, arguments); try { seed() } catch (e) { } return r };
   try { seed() } catch (e) { }
+})();
+</script><script>/* ═══════════ V3.1 · REPORT & MONITOR — Dashboard แนวโน้ม 11 KPI ในหน้า 3D-iFM (ปี / เดือน / วัน) ═══════════
+   1 SLA & KPIs · 2 งานรวม HARD+SOFT · 3 งานค้าง HARD+SOFT · 4 งานล่าช้าเกิน N วัน · 5 Reliability · 6 Maintainability
+   7 Availability · 8 MTBF · 9 MTTR (HARD SERVICE) · 10 Utility Cost · 11 Carbon Footprint
+   + Soft Service ไม่แสดง Reliability / Maintainability / Availability / MTBF / MTTR (ใช้เฉพาะ Hard Service) */
+(function () {
+  if (typeof VIEWS !== 'object' || typeof SVC !== 'object') return;
+  const isSoft = k => SVC[k] && SVC[k].type === 'Soft';
+  /* ── Soft Service: ตัดแถว R / M / A / MTBF / MTTR ── */
+  if (typeof metricStrip === 'function') { const _ms = metricStrip; metricStrip = function (svc) { return isSoft(svc) ? '' : _ms.apply(this, arguments) } }
+  if (typeof relPanel === 'function') { const _rp = relPanel; relPanel = function (svc) { return isSoft(svc) ? '' : _rp.apply(this, arguments) } }
+
+  const HC = '#F97316', SC = '#14B8A6', AC = '#06B6D4';
+  const TH = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+  const OD = [7, 15, 30, 90, 180];
+  const R = () => { if (!UI.rpt) UI.rpt = { g: 'm', y: +todayS.slice(0, 4), m: +todayS.slice(5, 7), od: 30, hs: 'all' }; return UI.rpt };
+  const ds = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  const dim = (y, m) => new Date(y, m, 0).getDate();
+  const num = (v, d) => v == null || isNaN(v) ? '—' : (+v).toLocaleString(undefined, { maximumFractionDigits: d == null ? 1 : d, minimumFractionDigits: 0 });
+  const pct = v => v == null || isNaN(v) ? '—' : (+v).toFixed(1) + '%';
+  const B = n => '฿' + fmtN(Math.round(n || 0));
+  const on = () => (typeof SVC_ON === 'function' ? SVC_ON() : Object.keys(SVC));
+  const hardSvcs = () => { const r = R(), h = on().filter(k => SVC[k].type === 'Hard'); return r.hs === 'all' ? h : h.filter(k => k === r.hs) };
+
+  /* ช่วงเวลา (bucket) ตามมุมมอง */
+  function buckets() {
+    const r = R(), out = [];
+    if (r.g === 'y') { for (let y = r.y - 4; y <= r.y; y++) out.push({ l: String(y + 543), f: y + '-01-01', t: y + '-12-31', ms: Array.from({ length: 12 }, (_, i) => y + '-' + pad(i + 1)) }) }
+    else if (r.g === 'm') { for (let m = 1; m <= 12; m++) out.push({ l: TH[m - 1], f: r.y + '-' + pad(m) + '-01', t: r.y + '-' + pad(m) + '-' + pad(dim(r.y, m)), ms: [r.y + '-' + pad(m)] }) }
+    else { const n = dim(r.y, r.m); for (let d = 1; d <= n; d++) { const x = r.y + '-' + pad(r.m) + '-' + pad(d); out.push({ l: String(d), f: x, t: x, ms: [x.slice(0, 7)], day: 1, mdays: n }) } }
+    out.forEach(b => { b.fut = b.f > todayS; b.e = b.t > todayS ? todayS : b.t; b.days = Math.max(1, Math.round((new Date(b.e) - new Date(b.f)) / 864e5) + 1) });
+    return out;
+  }
+  const dt = x => String(x || '').slice(0, 10);
+  const live = t => t.status !== 'Cancelled' && t.status !== 'Rejected';
+  const T = () => (D.tickets || []).filter(t => SVC[t.service] && on().includes(t.service) && live(t));
+  const pend = (t, e) => dt(t.date) <= e && !(t.completedAt && dt(t.completedAt) <= e) && !(t.status === 'Closed' && !t.completedAt);
+
+  /* R / M / A / MTBF / MTTR ในช่วงเวลา (สูตรเดียวกับ relCalc แต่กำหนดช่วงวันที่เอง) */
+  function relWin(svc, f, e, days) {
+    const C = modCalc(svc), units = Math.max(1, modUnits(svc) || 1);
+    const t = (D.tickets || []).filter(x => x.service === svc && live(x) && dt(x.date) >= f && dt(x.date) <= e && (C.countP4 || x.priority !== 'P4'));
+    const rh = t.filter(x => x.completedAt).map(x => { const s = new Date(C.mttrFrom === 'respond' && x.respondedAt ? x.respondedAt : x.date), en = new Date(x.completedAt); return Math.max(0, (en - s) / 36e5) });
+    return { C, fails: t.length, down: rh.reduce((s, v) => s + v, 0), done: rh.length, op: days * C.hrsDay * units };
+  }
+  function hardRel(b) {
+    const L = hardSvcs().map(k => relWin(k, b.f, b.e, b.days)); if (!L.length) return null;
+    const C = L[0].C, fails = sum(L, x => x.fails), down = sum(L, x => x.down), done = sum(L, x => x.done), op = sum(L, x => x.op);
+    const mttr = done ? down / done : null, mtbf = fails ? Math.max(0, (op - down) / fails) : null;
+    const availOp = op ? Math.max(0, Math.min(100, (op - down) / op * 100)) : 100, availIn = mttr != null && mtbf != null && mtbf + mttr > 0 ? mtbf / (mtbf + mttr) * 100 : 100;
+    const maint = mttr ? (1 - Math.exp(-C.maintTarget / mttr)) * 100 : 100;
+    const mttf = Math.max(1, (C.hrsDay * C.workDays - (mttr || 0)) * C.load / 100);
+    const rel = C.relMethod === 'mtbf' ? (mtbf == null ? 100 : mtbf > 0 ? Math.exp(-C.testTime / mtbf) * 100 : 0) : Math.exp(-C.testTime / mttf) * 100;
+    return { rel, maint, avail: C.availMethod === 'inherent' ? availIn : availOp, mtbf, mttr, fails, C };
+  }
+  /* ค่าสาธารณูปโภค / คาร์บอน (มิเตอร์รายเดือน → รายวันเฉลี่ย) */
+  function util(b) {
+    const c = typeof mgCF === 'function' ? mgCF() : { tElec: 4.5, tWater: 18, tGas: 0 };
+    const M = b.ms.map(m => (D.meters || []).find(x => x.month === m)).filter(Boolean); if (!M.length) return null;
+    let v = sum(M, x => (+x.elec || 0) * c.tElec + (+x.water || 0) * c.tWater + (+x.gas || 0) * (c.tGas || 0));
+    return b.day ? v / b.mdays : v;
+  }
+  function co2(b) {
+    if (typeof mgCarbon !== 'function') return null; const has = b.ms.some(m => (D.meters || []).some(x => x.month === m)); if (!has) return null;
+    const v = sum(mgCarbon(b.ms), x => x.s1 + x.s2 + x.s3); return b.day ? v / b.mdays : v;
+  }
+
+  function calc() {
+    const r = R(), BK = buckets(), A = T(), hard = k => SVC[k].type === 'Hard';
+    return BK.map(b => {
+      if (b.fut) return Object.assign(b, { fut: 1 });
+      const cr = A.filter(t => dt(t.date) >= b.f && dt(t.date) <= b.e), pd = A.filter(t => pend(t, b.e));
+      let mH = 0, bH = 0, mS = 0, bS = 0; cr.forEach(t => { const s = slaOf(t).s; if (s === 'met') hard(t.service) ? mH++ : mS++; else if (s === 'breach') hard(t.service) ? bH++ : bS++ });
+      const od = pd.filter(t => (new Date(b.e) - new Date(dt(t.date))) / 864e5 > r.od);
+      const hr = hardRel(b);
+      return Object.assign(b, {
+        totH: cr.filter(t => hard(t.service)).length, totS: cr.filter(t => !hard(t.service)).length,
+        pdH: pd.filter(t => hard(t.service)).length, pdS: pd.filter(t => !hard(t.service)).length,
+        odH: od.filter(t => hard(t.service)).length, odS: od.filter(t => !hard(t.service)).length,
+        slaH: mH + bH ? mH / (mH + bH) * 100 : null, slaS: mS + bS ? mS / (mS + bS) * 100 : null, sla: mH + bH + mS + bS ? (mH + mS) / (mH + bH + mS + bS) * 100 : null, slaN: mH + bH + mS + bS,
+        rel: hr && hr.rel, maint: hr && hr.maint, avail: hr && hr.avail, mtbf: hr && hr.mtbf, mttr: hr && hr.mttr, fails: hr ? hr.fails : 0, C: hr && hr.C,
+        util: util(b), co2: co2(b)
+      });
+    });
+  }
+
+  /* ── หน้า Dashboard ── */
+  VIEWS.rpt_dash = function () {
+    const r = R(), X = calc(), P = X.filter(b => !b.fut), cur = P[P.length - 1] || {}, prv = P[P.length - 2] || {};
+    const lab = X.map(b => b.l), V = k => X.map(b => b.fut || b[k] == null ? null : +(+b[k]).toFixed(2));
+    const C0 = (cur.C || modCalc((hardSvcs()[0]) || 'eng')), tg = C0.t;
+    const slaT = 90, gName = { y: 'รายปี', m: 'รายเดือน', d: 'รายวัน' }[r.g];
+    const per = r.g === 'y' ? 'ปี ' + (cur.l || '') : r.g === 'm' ? (cur.l || '') + ' ' + (r.y + 543) : 'วันที่ ' + (cur.l || '') + ' ' + TH[r.m - 1] + ' ' + (r.y + 543);
+    const dl = (k, inv, fmt) => { const a = cur[k], b = prv[k]; if (a == null || b == null || !isFinite(a) || !isFinite(b) || a === b) return ''; const up = a > b, good = inv ? !up : up; return `<span class="rp-d ${good ? 'g' : 'b'}">${up ? '▲' : '▼'} ${fmt ? fmt(Math.abs(a - b)) : num(Math.abs(a - b))}</span>` };
+    const ok = (v, t, inv) => v == null ? '' : (inv ? v <= t : v >= t) ? 'g' : 'b';
+    const sumK = k => sum(P, b => +b[k] || 0);
+    const lineDs = (l, d, c, o) => Object.assign({ label: l, data: d, borderColor: c, backgroundColor: c + '33', tension: .3, pointRadius: r.g === 'd' ? 1.5 : 3, spanGaps: true, borderWidth: 2 }, o || {});
+    const tLine = (t, l) => ({ label: l || 'เป้าหมาย', data: X.map(() => t), borderColor: '#EF4444', borderDash: [5, 4], pointRadius: 0, borderWidth: 1.5, fill: false });
+    const stack = (a, b) => ({ type: 'bar', data: { labels: lab, datasets: [{ label: 'HARD', data: V(a), backgroundColor: HC, borderRadius: 3, stack: 's' }, { label: 'SOFT', data: V(b), backgroundColor: SC, borderRadius: 3, stack: 's' }] }, options: axOpts({ scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, beginAtZero: true } } }) });
+    const pctOpt = () => axOpts({ scales: { x: { grid: { display: false } }, y: { min: 0, max: 100 } } });
+    const H = 190;
+    const card = (n, ic, t, val, sub, cls, ch, note) => `<div class="rp-c"><div class="rp-h"><span class="rp-n">${n}</span><span class="rp-i">${ic}</span><b>${t}</b></div><div class="rp-v ${cls || ''}">${val}</div><div class="rp-s">${sub}</div>${ch}${note ? `<div class="rp-note">${note}</div>` : ''}</div>`;
+    const hsN = r.hs === 'all' ? 'รวม HARD SERVICE' : SVC[r.hs].n;
+    const utilNote = r.g === 'd' ? 'เฉลี่ยรายวันจากมิเตอร์รายเดือน' : '';
+    const cards = [
+      card(1, '🎯', 'SLA & KPIs', pct(cur.sla), `HARD ${pct(cur.slaH)} · SOFT ${pct(cur.slaS)} · เป้า ≥ ${slaT}% ${dl('sla', 0, v => v.toFixed(1) + '%')}`, ok(cur.sla, slaT),
+        chartBox('rp1', () => ({ type: 'line', data: { labels: lab, datasets: [lineDs('รวม', V('sla'), AC), lineDs('HARD', V('slaH'), HC, { borderWidth: 1.5 }), lineDs('SOFT', V('slaS'), SC, { borderWidth: 1.5 }), tLine(slaT)] }, options: pctOpt() }), H)),
+      card(2, '📋', 'งานรวมทั้งหมด HARD + SOFT', num((cur.totH || 0) + (cur.totS || 0), 0), `HARD ${cur.totH || 0} · SOFT ${cur.totS || 0} · ทั้งช่วง ${fmtN(sumK('totH') + sumK('totS'))} งาน`, '', chartBox('rp2', () => stack('totH', 'totS'), H)),
+      card(3, '⏳', 'งานค้างทั้งหมด HARD + SOFT', num((cur.pdH || 0) + (cur.pdS || 0), 0), `HARD ${cur.pdH || 0} · SOFT ${cur.pdS || 0} · ณ สิ้นช่วง`, (cur.pdH || 0) + (cur.pdS || 0) ? 'w' : 'g', chartBox('rp3', () => stack('pdH', 'pdS'), H)),
+      card(4, '🚨', `งานล่าช้าเกิน ${r.od} วัน`, num((cur.odH || 0) + (cur.odS || 0), 0), `HARD ${cur.odH || 0} · SOFT ${cur.odS || 0} · ค้างนานกว่า ${r.od} วัน ณ สิ้นช่วง`, (cur.odH || 0) + (cur.odS || 0) ? 'b' : 'g', chartBox('rp4', () => stack('odH', 'odS'), H)),
+      card(5, '🛡', 'Reliability <small>HARD</small>', pct(cur.rel), `เป้า ≥ ${tg.rel}% · ${hsN} ${dl('rel', 0, v => v.toFixed(1) + '%')}`, ok(cur.rel, tg.rel), chartBox('rp5', () => ({ type: 'line', data: { labels: lab, datasets: [lineDs('Reliability', V('rel'), '#3B82F6', { fill: true }), tLine(tg.rel)] }, options: pctOpt() }), H)),
+      card(6, '🔧', 'Maintainability <small>HARD</small>', pct(cur.maint), `เป้า ≥ ${tg.maint}% · ซ่อมเสร็จใน ${C0.maintTarget} ชม. ${dl('maint', 0, v => v.toFixed(1) + '%')}`, ok(cur.maint, tg.maint), chartBox('rp6', () => ({ type: 'line', data: { labels: lab, datasets: [lineDs('Maintainability', V('maint'), '#A855F7', { fill: true }), tLine(tg.maint)] }, options: pctOpt() }), H)),
+      card(7, '⚡', 'Availability <small>HARD</small>', pct(cur.avail), `เป้า ≥ ${tg.avail}% · ${C0.availMethod === 'inherent' ? 'Inherent' : 'Operational'} ${dl('avail', 0, v => v.toFixed(2) + '%')}`, ok(cur.avail, tg.avail), chartBox('rp7', () => ({ type: 'line', data: { labels: lab, datasets: [lineDs('Availability', V('avail'), '#22C55E', { fill: true }), tLine(tg.avail)] }, options: axOpts({ scales: { x: { grid: { display: false } }, y: { suggestedMin: 90, max: 100 } } }) }), H)),
+      card(8, '⏱', 'MTBF <small>HARD</small>', num(cur.mtbf, 0) + '<small> ชม.</small>', `เป้า ≥ ${fmtN(tg.mtbf)} ชม. · ${cur.fails ? 'ซ่อม ' + cur.fails + ' ครั้ง' : 'ไม่มีงานซ่อมในช่วง'} ${dl('mtbf', 0, v => fmtN(Math.round(v)))}`, ok(cur.mtbf, tg.mtbf), chartBox('rp8', () => ({ type: 'bar', data: { labels: lab, datasets: [{ label: 'MTBF (ชม.)', data: V('mtbf'), backgroundColor: '#3B82F6', borderRadius: 3 }, Object.assign(tLine(tg.mtbf), { type: 'line' })] }, options: axOpts({ scales: { x: { grid: { display: false } }, y: { beginAtZero: true } } }) }), H)),
+      card(9, '🛠', 'MTTR <small>HARD</small>', num(cur.mttr, 1) + '<small> ชม.</small>', `เป้า ≤ ${tg.mttr} ชม. ${dl('mttr', 1, v => v.toFixed(1))}`, ok(cur.mttr, tg.mttr, 1), chartBox('rp9', () => ({ type: 'line', data: { labels: lab, datasets: [lineDs('MTTR (ชม.)', V('mttr'), '#F59E0B', { fill: true }), tLine(tg.mttr)] }, options: axOpts({ scales: { x: { grid: { display: false } }, y: { beginAtZero: true } } }) }), H)),
+      card(10, '💡', 'Utility Cost', cur.util == null ? '—' : B(cur.util), `ไฟฟ้า + น้ำ + ก๊าซ × อัตรา · ทั้งช่วง ${B(sumK('util'))} ${dl('util', 1, v => B(v))}`, '', chartBox('rp10', () => ({ type: 'bar', data: { labels: lab, datasets: [{ label: 'Utility Cost (฿)', data: V('util'), backgroundColor: '#EAB308', borderRadius: 3 }] }, options: axOpts({ plugins: { legend: { display: false } }, scales: { x: { grid: { display: false } }, y: { beginAtZero: true } } }) }), H), utilNote),
+      card(11, '🌫', 'Carbon Footprint', cur.co2 == null ? '—' : num(cur.co2, 2) + '<small> tCO₂e</small>', `Scope 1+2+3 · ทั้งช่วง ${num(sumK('co2'), 1)} tCO₂e ${dl('co2', 1, v => v.toFixed(2))}`, '', chartBox('rp11', () => ({ type: 'line', data: { labels: lab, datasets: [lineDs('tCO₂e', V('co2'), '#64748B', { fill: true })] }, options: axOpts({ plugins: { legend: { display: false } }, scales: { x: { grid: { display: false } }, y: { beginAtZero: true } } }) }), H), utilNote)
+    ];
+    const strip = [['🎯', 'SLA', pct(cur.sla), ok(cur.sla, slaT)], ['📋', 'งานรวม', num((cur.totH || 0) + (cur.totS || 0), 0), ''], ['⏳', 'งานค้าง', num((cur.pdH || 0) + (cur.pdS || 0), 0), ''], ['🚨', 'ล่าช้า >' + r.od + 'ว.', num((cur.odH || 0) + (cur.odS || 0), 0), (cur.odH || 0) + (cur.odS || 0) ? 'b' : 'g'],
+      ['🛡', 'Reliability', pct(cur.rel), ok(cur.rel, tg.rel)], ['🔧', 'Maintainability', pct(cur.maint), ok(cur.maint, tg.maint)], ['⚡', 'Availability', pct(cur.avail), ok(cur.avail, tg.avail)], ['⏱', 'MTBF', num(cur.mtbf, 0) + ' ชม.', ok(cur.mtbf, tg.mtbf)], ['🛠', 'MTTR', num(cur.mttr, 1) + ' ชม.', ok(cur.mttr, tg.mttr, 1)], ['💡', 'Utility', cur.util == null ? '—' : B(cur.util), ''], ['🌫', 'CO₂e', cur.co2 == null ? '—' : num(cur.co2, 2) + ' t', '']]
+      .map(([i, l, v, c]) => `<div class="rp-k ${c}"><span>${i} ${l}</span><b>${v}</b></div>`).join('');
+    const yNow = +todayS.slice(0, 4), yrs = []; for (let y = yNow; y >= yNow - 6; y--) yrs.push(y);
+    const seg = (cur, list, fn) => `<div class="rp-seg">${list.map(([v, l]) => `<button class="${String(cur) === String(v) ? 'on' : ''}" onclick="${fn}(${JSON.stringify(v).replace(/"/g, "'")})">${l}</button>`).join('')}</div>`;
+    const hs = on().filter(k => SVC[k].type === 'Hard');
+    const ctl = `<div class="rp-ctl">
+      <label>มุมมอง</label>${seg(r.g, [['y', 'ปี'], ['m', 'เดือน'], ['d', 'วัน']], 'rpSet.g')}
+      <label>${r.g === 'y' ? 'ถึงปี' : 'ปี'}</label><select class="fc" onchange="rpSet.y(+this.value)">${yrs.map(y => `<option value="${y}" ${y === r.y ? 'selected' : ''}>${y + 543}</option>`).join('')}</select>
+      ${r.g === 'd' ? `<label>เดือน</label><select class="fc" onchange="rpSet.m(+this.value)">${TH.map((t, i) => `<option value="${i + 1}" ${i + 1 === r.m ? 'selected' : ''}>${t}</option>`).join('')}</select>` : ''}
+      <span class="rp-sp"></span><label>งานล่าช้าเกิน</label>${seg(r.od, OD.map(d => [d, d + ' วัน']), 'rpSet.od')}
+      ${hs.length > 1 ? `<label>HARD</label><select class="fc" onchange="rpSet.hs(this.value)"><option value="all" ${r.hs === 'all' ? 'selected' : ''}>รวม HARD SERVICE</option>${hs.map(k => `<option value="${k}" ${r.hs === k ? 'selected' : ''}>${esc(SVC[k].n)}</option>`).join('')}</select>` : ''}
+      <button class="btn btn-sm" onclick="rpCSV()" title="ส่งออกข้อมูลแนวโน้มเป็น CSV">⬇ CSV</button></div>`;
+    return `${ctl}<div class="rp-per">📅 ${gName} · ล่าสุด <b>${per}</b>${prv.l ? ` <small>(▲▼ เทียบ ${prv.l})</small>` : ''}</div><div class="rp-strip">${strip}</div><div class="rp-grid">${cards.join('')}</div>
+      <div class="rp-foot">R / M / A / MTBF / MTTR คำนวณเฉพาะ HARD SERVICE จาก Work Request ในช่วงเวลา × ชั่วโมงทำงาน (ตั้งค่าที่ ⚙ Module) · Utility Cost = มิเตอร์ × อัตราใน ⚙ Cost/ESG · Carbon = Scope 1+2+3 (EF ไฟฟ้า ${typeof mgCF === 'function' ? mgCF().efElec : 0.475})</div>`;
+  };
+  if (typeof TITLES === 'object') TITLES.rpt_dash = 'Report & Monitor';
+  window.rpSet = {
+    g: v => { R().g = v; render() }, y: v => { R().y = v; render() }, m: v => { R().m = v; render() },
+    od: v => { R().od = +v; render() }, hs: v => { R().hs = v; render() }
+  };
+  window.rpCSV = function () {
+    const X = calc().filter(b => !b.fut), r = R();
+    const H = ['ช่วง', 'จาก', 'ถึง', 'SLA %', 'SLA HARD %', 'SLA SOFT %', 'งานรวม HARD', 'งานรวม SOFT', 'งานค้าง HARD', 'งานค้าง SOFT', `ล่าช้า>${r.od}ว HARD`, `ล่าช้า>${r.od}ว SOFT`, 'Reliability %', 'Maintainability %', 'Availability %', 'MTBF ชม.', 'MTTR ชม.', 'Utility Cost ฿', 'Carbon tCO2e'];
+    const f = v => v == null || isNaN(v) ? '' : Math.round(v * 100) / 100;
+    const rows = X.map(b => [b.l, b.f, b.e, f(b.sla), f(b.slaH), f(b.slaS), b.totH, b.totS, b.pdH, b.pdS, b.odH, b.odS, f(b.rel), f(b.maint), f(b.avail), f(b.mtbf), f(b.mttr), f(b.util), f(b.co2)]);
+    const csv = '﻿' + [H].concat(rows).map(a => a.map(x => `"${String(x == null ? '' : x).replace(/"/g, '""')}"`).join(',')).join('\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = `Report_Monitor_${r.g}_${r.y}${r.g === 'd' ? '-' + pad(r.m) : ''}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  };
+
+  /* ── หน้า 3D: ซ้ายล่าง REPORT & MONITOR → แสดง Dashboard ในพื้นที่หลัก ── */
+  const sbOk = () => typeof sbOn !== 'function' || sbOn('rpt');
+  window.wpfRpt = function () {
+    if (!sbOk()) return ''; let sla = null; try { sla = typeof slaPct === 'function' ? slaPct() : null } catch (e) { }
+    const A = T(), pd = A.filter(t => pend(t, todayS)).length, act = WPF.mod === 'rpt_dash';
+    return `<div class="wpf-lrpt"><div class="wpf-sh">📊 REPORT & MONITOR<small>คลิกเพื่อเปิด</small></div><div class="wpf-slist"><button class="wpf-sys ${act ? 'on' : ''}" style="--sc:${AC}" onclick="wpfModOpen('rpt_dash')" title="Dashboard แนวโน้ม 11 KPI"><span class="wpf-sic">📈</span><span class="wpf-sn"><b>Dashboard</b><small>SLA · งาน · R/M/A · MTBF/MTTR · Cost · CO₂</small></span><span class="wpf-sv" style="color:${sla == null ? 'inherit' : scoreColor(sla)}">${sla == null ? '—' : sla + '%'}</span><span class="wpf-sgo">›</span></button></div></div>` };
+  if (VIEWS.front) { const _f = VIEWS.front; VIEWS.front = function () { const h = _f.apply(this, arguments); const x = wpfRpt(); return x ? h.replace('</aside><section class="wpf-main', x + '</aside><section class="wpf-main') : h } }
+  if (typeof wpfMod === 'function') { const _m = wpfMod; wpfMod = function () {
+    if (WPF.mod !== 'rpt_dash') return _m.apply(this, arguments);
+    let h = ''; try { h = VIEWS.rpt_dash() } catch (e) { h = `<div class="au-err">❌ ${esc(e.message)}</div>` }
+    return `<div class="wpf-modbar" style="--sc:${AC}"><button class="wpf-modx" onclick="wpfModClose()">← 🏙 กลับหน้า 3D</button><div class="wpf-modt"><span>📊</span><b>REPORT & MONITOR</b><small>Dashboard แนวโน้ม</small></div><div style="flex:1"></div><button class="wpf-modgo" onclick="showView('rpt_dash')" title="เปิดเต็มจอในหลังบ้าน">🗂</button></div><div class="wpf-modbody">${h}</div>` } }
+  /* หลังบ้าน: Overview › Report & Monitor */
+  if (typeof buildNav === 'function') { const _bn = buildNav; buildNav = function () {
+    const ov = NAV.find(x => x[0] === 'Overview'); if (ov && !ov[2].some(x => x[0] === 'rpt_dash')) { const j = ov[2].findIndex(x => x[0] === 'kpi'); ov[2].splice(j < 0 ? 1 : j + 1, 0, ['rpt_dash', '📈', 'Report & Monitor', 'Dashboard แนวโน้ม 11 KPI']) }
+    return _bn.apply(this, arguments) } }
+  const _rd = VIEWS.rpt_dash; VIEWS.rpt_dash = function () { return CUR === 'rpt_dash' ? `<div class="sec-head"><div><div class="sec-title"><span>📈</span>Report & Monitor</div><div class="sec-sub">Dashboard แนวโน้ม 11 KPI · ปี / เดือน / วัน</div></div></div>` + _rd() : _rd() };
+
+  const st = document.createElement('style');
+  st.textContent = `.wpf-lrpt{flex:0 0 auto;border-top:1px solid var(--border);padding-bottom:6px}
+  .rp-ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:8px 12px;margin-bottom:10px}.rp-ctl label{font-size:12px;color:var(--text3)}.rp-ctl select.fc{width:auto;min-width:90px;padding:5px 8px;height:auto}.rp-sp{flex:1}
+  .rp-seg{display:inline-flex;border:1px solid var(--border);border-radius:9px;overflow:hidden}.rp-seg button{border:0;background:var(--bg);color:var(--text2);padding:5px 11px;font:inherit;font-size:12.5px;cursor:pointer;border-right:1px solid var(--border)}.rp-seg button:last-child{border-right:0}.rp-seg button.on{background:${AC};color:#fff;font-weight:700}
+  .rp-per{font-size:13px;color:var(--text2);margin:0 2px 8px}.rp-per small{color:var(--text3)}
+  .rp-strip{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:6px;margin-bottom:12px}.rp-k{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:6px 8px;display:flex;flex-direction:column;gap:2px;min-width:0;border-top:3px solid var(--border)}.rp-k span{font-size:10.5px;color:var(--text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rp-k b{font-size:15px;white-space:nowrap}.rp-k.g{border-top-color:var(--green)}.rp-k.b{border-top-color:var(--red)}.rp-k.g b{color:var(--green)}.rp-k.b b{color:var(--red)}
+  .rp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px}.rp-c{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}
+  .rp-h{display:flex;align-items:center;gap:6px;font-size:13px}.rp-h small{font-size:10px;color:${HC};border:1px solid ${HC};border-radius:5px;padding:0 4px;margin-left:3px;font-weight:700}.rp-n{width:20px;height:20px;border-radius:50%;background:${AC};color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center;flex:0 0 auto}
+  .rp-v{font-size:24px;font-weight:800;line-height:1.2}.rp-v small{font-size:12px;color:var(--text3);font-weight:600}.rp-v.g{color:var(--green)}.rp-v.b{color:var(--red)}.rp-v.w{color:var(--orange)}.rp-s{font-size:11.5px;color:var(--text3);margin-bottom:4px}
+  .rp-d{font-weight:700;margin-left:4px}.rp-d.g{color:var(--green)}.rp-d.b{color:var(--red)}.rp-note{font-size:10.5px;color:var(--text3);text-align:right}.rp-foot{font-size:11.5px;color:var(--text3);margin-top:10px}
+  @media(max-width:1800px){.rp-strip{grid-template-columns:repeat(6,minmax(0,1fr))}}`;
+  document.head.appendChild(st);
 })();
 </script><script>/* ═══ V3.0 · 3D-iFM ฉากอาคาร / ชั้น แบบ iENGINNo 3D-IFM ═══
    • คนทำงานจริงในห้องที่มีผู้เช่า (นั่งโต๊ะ + จอคอมกะพริบ) — ห้องว่างไม่มีคน · ตัดทรงกระบอก (“เสา”) เดิมออก
