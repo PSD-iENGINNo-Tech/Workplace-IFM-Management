@@ -4805,6 +4805,18 @@ else setTimeout(()=>syncBoot(()=>{buildChrome();render()}),50);
       <div class="fg full"><label class="fl">ทักษะใน Competency Matrix (คั่นด้วย ,)</label><textarea class="fc" id="mg-skills" rows="3">${esc(c.skills)}</textarea></div>`, '💾 บันทึก', () => {
       const o = {}; Object.keys(DEF).forEach(k => { const e = document.getElementById('mg-' + k); if (e) o[k] = k === 'skills' ? e.value.trim() : +e.value }); if (!D.modCfg) D.modCfg = {}; D.modCfg.mgmt = o; save(); closeModal(); render(); toast('บันทึกการตั้งค่าแล้ว') }, 1);
   };
+  /* eNGINNo SMART BUILDING — เลือกระบบที่แสดงในหน้า 3D-iFM (ตั้งค่า › โครงสร้างแพลตฟอร์ม IFM) */
+  const SB = [['rel', '🧰', 'Reliability System', 'Hard / Soft Service · Inventory'], ['qshe', '🛡', 'Quality & Risk System', 'QSHE Management (เปิดหน้าจอใหม่)'], ['ce', '💰', 'Cost Efficiency System', 'Budget · Cost · NBV'], ['esg', '🌱', 'ESG System', 'Energy · Carbon · Waste'], ['sa', '🎓', 'Staff Academy System', 'Training · Competency · Exam']];
+  const sbOn = k => { const m = (D.modCfg && D.modCfg.mgmt && D.modCfg.mgmt.sb) || {}; return m[k] !== 0 };
+  window.sbSet = function (keys, on) { if (!cap('set')) { denied(); render(); return } if (!D.modCfg) D.modCfg = {}; if (!D.modCfg.mgmt) D.modCfg.mgmt = {}; const m = Object.assign({}, D.modCfg.mgmt.sb || {}); keys.forEach(k => m[k] = on ? 1 : 0); D.modCfg.mgmt.sb = m;
+    if (WPF.mod && !on) WPF.mod = null; save(); render(); toast((on ? 'แสดง ' : 'ซ่อน ') + keys.map(k => SB.find(x => x[0] === k)[2]).join(', ') + ' ในหน้า 3D-iFM') };
+  if (typeof platformCard === 'function') { const _pc = platformCard; platformCard = function () {
+    const n = SB.filter(x => sbOn(x[0])).length, E = cap('set');
+    Q.push(() => { const e = document.getElementById('grp-sb'); if (e) e.indeterminate = n > 0 && n < SB.length });
+    return _pc.apply(this, arguments) + `<div class="card" style="margin-top:16px"><div class="card-t">🏢 eNGINNo SMART BUILDING <small>ติ๊กเลือกระบบที่แสดงในหน้า 3D-iFM</small></div>
+      <div class="svc-grps"><div class="svc-grp g-hard" style="grid-column:1/-1"><label class="ck-main"><input type="checkbox" id="grp-sb" ${n === SB.length ? 'checked' : ''} ${E ? '' : 'disabled'} onchange="sbSet(${JSON.stringify(SB.map(x => x[0])).replace(/"/g, "'")},this.checked)"><span class="pill pill-hard">SMART BUILDING</span><small>${n}/${SB.length} แสดง</small></label>
+      ${SB.map(([k, ic, nm, th]) => `<label class="ck-sub ${sbOn(k) ? 'on' : ''}" style="--sc:${{ rel: '#F97316', qshe: '#EF4444', ce: '#F59E0B', esg: '#22C55E', sa: '#3B82F6' }[k]}"><input type="checkbox" ${sbOn(k) ? 'checked' : ''} ${E ? '' : 'disabled'} onchange="sbSet(['${k}'],this.checked)"><span class="ic">${ic}</span><span class="tx"><b>${nm}</b><small>${th}</small></span></label>`).join('')}</div></div>
+      <div class="sec-sub" style="margin-top:10px">ระบบที่ไม่ได้ติ๊กจะไม่แสดงในแผงซ้ายของหน้า 3D-iFM (ยังเปิดได้จากเมนูหลังบ้าน) · Reliability System = แผง Hard / Soft Service + Inventory</div></div>` } }
   const gear = () => cap('set') ? `<button class="btn btn-ghost btn-sm" onclick="mgSet()">⚙ ตั้งค่า</button>` : '';
 
   /* ── ตารางใหม่ ── */
@@ -5021,9 +5033,17 @@ else setTimeout(()=>syncBoot(()=>{buildChrome();render()}),50);
     ['ESG', [['esg_kpi', '🌱', 'ESG KPI Report', 'E · S · G'], ['esg_energy', '⚡', 'Energy Monitor', 'ไฟฟ้า · น้ำ · ก๊าซ'], ['esg_carbon', '🌫', 'Carbon Footprint', 'tCO₂e Scope 1-2-3'], ['esg_waste', '♻', 'Waste Management', 'ขยะ · Diversion']]],
     ['Staff Academy', [['sa_cal', '📅', 'Training Calendar', 'แผนอบรม'], ['sa_comp', '🧠', 'Competency Matrix', 'ทักษะพนักงาน'], ['sa_cert', '📜', 'Certification Tracker', 'ใบอนุญาต / ใบรับรอง'], ['sa_kb', '📚', 'Knowledge Base', 'คลังความรู้'], ['sa_exam', '📝', 'ข้อสอบออนไลน์', 'Online Exam']]]];
   G.forEach(g => g[1].forEach(it => { TITLES[it[0]] = it[2] }));
+  const INV_IT = ['inventory', '📦', 'Inventory Control', 'คลังอะไหล่ / วัสดุ'];
   const _bn = buildNav; buildNav = function () {
     if (!NAV.some(x => x[0] === 'Admin & Security')) NAV.push(['Admin & Security', null, []]);
+    /* Management → DATABASE SYSTEM (ต่อจาก Staff Academy) · SLA & KPIs → Overview · Inventory Control → Hard Service */
+    let db = NAV.find(x => x[0] === 'DATABASE SYSTEM'); const mg = NAV.find(x => x[0] === 'Management'); if (mg) { mg[0] = 'DATABASE SYSTEM'; db = mg }
+    const take = k => { for (const g of NAV) { const j = g[2].findIndex(x => x[0] === k); if (j >= 0) return g[2].splice(j, 1)[0] } return null };
+    const ov = NAV.find(x => x[0] === 'Overview'); if (ov) { const it = take('kpi'); if (it) { const j = ov[2].findIndex(x => x[0] === 'dashboard'); ov[2].splice(j + 1, 0, it) } }
+    const hs = NAV.find(x => x[0] === 'Hard Service'); if (hs) { const it = take('inventory') || INV_IT; const j = hs[2].findIndex(x => x[0] === 'fac'); hs[2].splice(j >= 0 ? j + 1 : hs[2].length, 0, it) }
     G.forEach(([n, items]) => { let g = NAV.find(x => x[0] === n); if (!g) { g = [n, null, []]; const ai = NAV.findIndex(x => x[0] === 'Admin & Security'); NAV.splice(ai, 0, g) } items.forEach(it => { if (!g[2].some(x => x[0] === it[0])) g[2].push(it) }) });
+    if (db) { const O = ['ifm3d', 'site', 'manpower', 'vendors']; db[2].sort((a, b) => (O.indexOf(a[0]) + 1 || 99) - (O.indexOf(b[0]) + 1 || 99)); NAV.splice(NAV.indexOf(db), 1); NAV.splice(NAV.findIndex(x => x[0] === 'Admin & Security'), 0, db) }
+    const ad = NAV.find(x => x[0] === 'Admin & Security'); if (ad) { const O = ['reports', 'users', 'settings', 'secaudit']; ad[2].sort((a, b) => (O.indexOf(a[0]) + 1 || 99) - (O.indexOf(b[0]) + 1 || 99)) }
     return _bn.apply(this, arguments) };
 
   /* ── หน้า 3D: ระบบบริหาร (ซ้ายบน) ── */
@@ -5031,19 +5051,29 @@ else setTimeout(()=>syncBoot(()=>{buildChrome();render()}),50);
     const R = costRows(), y = yr(), ytd = sum(R.filter(r => r.m.slice(0, 4) === y), r => r.amt), bud = sum(D.budget.filter(b => String(b.year) === y && b.kind !== 'CAPEX'), b => +b.amount || 0), el = +todayS.slice(5, 7);
     const co = carbon(months(12)), t = sum(co, x => x.s1 + x.s2 + x.s3), dv = div12(), ce = (D.certs || []).map(certSt), bad = ce.filter(s => s !== 'Valid').length;
     const tile = (v, ic, n, val, sub, col) => { const g = v.split('_')[0], on = v !== 'qshe' && grpOf(WPF.mod) === g; return `<button class="wpf-sys ${on ? 'on' : ''}" style="--sc:${col}" onclick="${v === 'qshe' ? 'qsheOpen()' : `wpfGrp('${g}')`}"><span class="wpf-sic">${ic}</span><span class="wpf-sn"><b>${n}</b><small>${sub}</small></span><span class="wpf-sv">${val}</span><span class="wpf-sgo">${v === 'qshe' ? '↗' : '›'}</span></button>` };
-    return `<div class="wpf-sh">🧭 ระบบบริหาร<small>คลิกเพื่อเปิด</small></div><div class="wpf-slist">
-      ${tile('qshe', '🛡', 'Quality & Risk', 'QSHE', 'QSHE Management', '#EF4444')}
-      ${tile('ce_budget', '💰', 'Cost Efficiency', bud ? Math.round(ytd / bud * 100) + '%' : B(ytd).replace('฿', '฿'), bud ? 'ใช้งบ YTD ' + B(ytd) : 'ค่าใช้จ่าย YTD', '#F59E0B')}
-      ${tile('esg_kpi', '🌱', 'ESG', fmtN(Math.round(t)) + '<small> t</small>', 'CO₂e 12 ด.' + (dv.d != null ? ' · รีไซเคิล ' + Math.round(dv.d) + '%' : ''), '#22C55E')}
-      ${tile('sa_cal', '🎓', 'Staff Academy', bad ? '⚠' + bad : '✓', bad ? 'ใบรับรองหมด/ใกล้หมด ' + bad : 'ใบรับรองครบ', '#3B82F6')}</div>`;
+    const on = SVC_ON(), scs = on.map(k => { try { return SCORE[k]() } catch (e) { return null } }).filter(v => v != null), rs = scs.length ? Math.round(avg(scs)) : null, ow = sum(on, k => openWR(k));
+    const relT = `<button class="wpf-sys ${SVC[WPF.mod] || WPF.mod === 'inventory' ? 'on' : ''}" style="--sc:#F97316" onclick="wpfModOpen('${on[0] || 'eng'}')"><span class="wpf-sic">🧰</span><span class="wpf-sn"><b>Reliability System</b><small>${on.length} Service${ow ? ' · Open WR ' + ow : ''}</small></span><span class="wpf-sv" style="color:${rs == null ? 'inherit' : scoreColor(rs)}">${rs == null ? '—' : rs + '%'}</span><span class="wpf-sgo">›</span></button>`;
+    const L = [sbOn('rel') ? relT : '', sbOn('qshe') ? tile('qshe', '🛡', 'Quality & Risk System', 'QSHE', 'QSHE Management', '#EF4444') : '',
+      sbOn('ce') ? tile('ce_budget', '💰', 'Cost Efficiency System', bud ? Math.round(ytd / bud * 100) + '%' : B(ytd), bud ? 'ใช้งบ YTD ' + B(ytd) : 'ค่าใช้จ่าย YTD', '#F59E0B') : '',
+      sbOn('esg') ? tile('esg_kpi', '🌱', 'ESG System', fmtN(Math.round(t)) + '<small> t</small>', 'CO₂e 12 ด.' + (dv.d != null ? ' · รีไซเคิล ' + Math.round(dv.d) + '%' : ''), '#22C55E') : '',
+      sbOn('sa') ? tile('sa_cal', '🎓', 'Staff Academy System', bad ? '⚠' + bad : '✓', bad ? 'ใบรับรองหมด/ใกล้หมด ' + bad : 'ใบรับรองครบ', '#3B82F6') : ''].join('');
+    return L ? `<div class="wpf-sh">🏢 eNGINNo SMART BUILDING<small>คลิกเพื่อเปิด</small></div><div class="wpf-slist">${L}</div>` : '';
   };
+  window.wpfRel = function () {
+    const on = SVC_ON(); if (!on.length) return '';
+    const row = k => { const S = SVC[k]; let sc = null; try { sc = SCORE[k]() } catch (e) { } const ow = openWR(k);
+      return `<button class="wpf-svc ${WPF.mod === k ? 'on' : ''}" style="--sc:${S.c}" onclick="wpfModOpen('${k}')" title="แสดงข้อมูล ${esc(S.n)} บนหน้านี้"><span class="wpf-sic">${S.ic}</span><span class="wpf-sn"><b>${esc(S.n)}</b><small>${esc(S.th)}</small></span>${ow ? `<span class="wpf-sw" title="Open WR">${ow}</span>` : ''}${sc != null ? `<span class="wpf-ss" style="color:${scoreColor(sc)}">${sc}%</span>` : ''}<span class="wpf-sgo">›</span></button>` };
+    let inv = ''; if (VIEWS.inventory && typeof invCalc === 'function') { let low = 0, fill = null; try { const xs = Object.values(invCalc().it), rq = sum(xs, x => x.reqN), sh = sum(xs, x => x.shortN); low = xs.filter(x => x.status === 'ต่ำกว่า ROP' || x.status === 'หมดสต็อก').length; fill = rq ? Math.round((rq - sh) / rq * 100) : null } catch (e) { }
+      inv = `<button class="wpf-svc ${WPF.mod === 'inventory' ? 'on' : ''}" style="--sc:#14B8A6" onclick="wpfModOpen('inventory')" title="Inventory Control บนหน้านี้"><span class="wpf-sic">📦</span><span class="wpf-sn"><b>Inventory</b><small>คลังอะไหล่ / วัสดุ</small></span>${low ? `<span class="wpf-sw" title="ต่ำกว่า ROP / หมด">${low}</span>` : ''}${fill != null ? `<span class="wpf-ss" style="color:${scoreColor(fill)}">${fill}%</span>` : ''}<span class="wpf-sgo">›</span></button>` }
+    const H = on.filter(k => SVC[k].type === 'Hard'), Sf = on.filter(k => SVC[k].type === 'Soft');
+    return `<div class="wpf-sh">🧰 RELIABILITY SYSTEM<small>คลิกเพื่อดูข้อมูล</small></div><div class="wpf-slist"><div class="wpf-sg"><span class="dot" style="background:var(--hard)"></span>HARD SERVICE</div>${H.map(row).join('')}${inv}${Sf.length ? `<div class="wpf-sg"><span class="dot" style="background:var(--soft)"></span>SOFT SERVICE</div>${Sf.map(row).join('')}` : ''}</div>` };
   window.wpfMg = function () {
     let sla = null, low = 0, val = 0; try { sla = typeof slaPct === 'function' ? slaPct() : null } catch (e) { } try { if (typeof invCalc === 'function') { const xs = Object.values(invCalc().it); low = xs.filter(x => x.status === 'ต่ำกว่า ROP' || x.status === 'หมดสต็อก').length; val = sum(xs, x => x.value) } } catch (e) { }
     const t = (k, ic, n, v, sub, col) => `<button class="wpf-sys ${WPF.mod === k ? 'on' : ''}" style="--sc:${col}" onclick="wpfGrp('mg','${k}')"><span class="wpf-sic">${ic}</span><span class="wpf-sn"><b>${n}</b><small>${sub}</small></span><span class="wpf-sv">${v}</span><span class="wpf-sgo">›</span></button>`;
     return `<div class="wpf-sh">🗂 Management<small>คลิกเพื่อดูข้อมูล</small></div><div class="wpf-slist">${t('kpi', '🎯', 'SLA & KPIs', sla == null ? '—' : sla + '%', 'SLA งานแจ้งซ่อม · Scorecard', sla == null || sla >= 90 ? '#22C55E' : '#F97316')}${t('inventory', '📦', 'Inventory Control', low ? '⚠' + low : '✓', low ? 'ต่ำกว่า ROP / หมด ' + low + ' รายการ' : 'มูลค่าคงคลัง ' + B(val), low ? '#F97316' : '#14B8A6')}</div>`;
   };
   /* ── เปิด Cost / ESG / Academy ในพื้นที่หลักของหน้า 3D (ไม่ต้องไปหลังบ้าน) ── */
-  const GRP = { ce: ['Cost Efficiency', '💰', '#F59E0B', G[1][1]], esg: ['ESG', '🌱', '#22C55E', G[2][1]], sa: ['Staff Academy', '🎓', '#3B82F6', G[3][1]], mg: ['Management', '🗂', '#A855F7', [['kpi', '🎯', 'SLA & KPIs', 'Scorecard'], ['inventory', '📦', 'Inventory Control', 'คลังอะไหล่']]] };
+  const GRP = { ce: ['Cost Efficiency', '💰', '#F59E0B', G[1][1]], esg: ['ESG', '🌱', '#22C55E', G[2][1]], sa: ['Staff Academy', '🎓', '#3B82F6', G[3][1]] };
   const grpOf = k => Object.keys(GRP).find(g => GRP[g][3].some(it => it[0] === k));
   window.wpfGrp = function (g, k) { const L = GRP[g][3]; if (k ? WPF.mod === k : grpOf(WPF.mod) === g) { WPF.mod = null; render() } else { WPF.mod = k || L[0][0]; render(); const m = document.querySelector('.wpf-main'); if (m) m.scrollTop = 0 } };
   if (typeof wpfMod === 'function') { const _m = wpfMod; wpfMod = function () {
@@ -5057,7 +5087,7 @@ else setTimeout(()=>syncBoot(()=>{buildChrome();render()}),50);
     const _svc = wpfSvc; wpfSvc = function () { return '' }; window.wpfSvcL = _svc;
     VIEWS.front = () => { Q.push(() => { BCS.mount(); iotRefreshUI(); const s = document.getElementById('sync-pill'), w = document.getElementById('wpf-sync'); if (s && w && !s.hidden) { w.textContent = s.textContent; w.className = 'wpf-sync ' + s.className.replace('sync-pill', '') } });
       const mod = WPF.mod && typeof wpfModOk === 'function' && wpfModOk();
-      return `<div class="wpf">${wpfTop()}<div class="wpf-body wpf3"><aside class="wpf-left"><div class="wpf-lsys">${wpfSys()}</div><div class="wpf-lsvc">${_svc()}</div><div class="wpf-lmg">${wpfMg()}</div></aside><section class="wpf-main ${mod ? 'wpf-modon' : ''}">${mod ? wpfMod() : BCS.html('desk')}</section><aside class="wpf-side">${wpfSide()}</aside></div></div>` };
+      return `<div class="wpf">${wpfTop()}<div class="wpf-body wpf3"><aside class="wpf-left">${(() => { const a = wpfSys(); return a ? `<div class="wpf-lsys">${a}</div>` : '' })()}${sbOn('rel') ? `<div class="wpf-lsvc">${wpfRel()}</div>` : ''}</aside><section class="wpf-main ${mod ? 'wpf-modon' : ''}">${mod ? wpfMod() : BCS.html('desk')}</section><aside class="wpf-side">${wpfSide()}</aside></div></div>` };
   }
   const st = document.createElement('style');
   st.textContent = `.mg-bar{height:7px;background:var(--bg3,rgba(127,127,127,.15));border-radius:4px;overflow:hidden;margin-bottom:2px}.mg-bar i{display:block;height:100%;border-radius:4px}
