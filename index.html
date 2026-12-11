@@ -1956,7 +1956,7 @@ const SKEY='psd_ifm_session',LUKEY='psd_ifm_users';
 const ini=n=>{const s=String(n||'?').trim().replace(/^[เแโใไ]/,'');return(s.charAt(0)||'?').toUpperCase()};
 const roleTx=r=>{const x=RL[r]||RL.requester;return _t(x[0],x[1])};
 const SS_={get(k,d){try{const v=sessionStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{sessionStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-try{sessionStorage.removeItem(SKEY)}catch(e){}   /* V2.3: ล้าง token แบบจำเครื่อง 365 วันของรุ่นเก่า */
+try{localStorage['removeItem'](SKEY)}catch(e){}   /* V2.3: ล้าง token แบบจำเครื่อง 365 วันของรุ่นเก่า (localStorage เท่านั้น — session ปัจจุบันอยู่ใน sessionStorage ไม่ถูกลบตอนรีโหลด) */
 const sess=()=>SS_.get(SKEY,null);
 const me=()=>{const s=sess();return s&&s.user||null};
 const sessTok=()=>{const s=sess();return s&&s.mode==='online'?s.token:''};
