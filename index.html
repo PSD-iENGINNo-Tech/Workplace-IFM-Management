@@ -4635,16 +4635,8 @@ else setTimeout(()=>syncBoot(()=>{buildChrome();render()}),50);
       return `<div class="kpi-grid">${kpi('PM เสร็จ (ทั้งหมด)', dn.length, 'รายการ', 'var(--green)')}${kpi('ทำตรงเวลา', dn.length ? pct(Math.round(onT.length / dn.length * 100)) : '—', 'เสร็จภายในวันที่กำหนด', 'var(--blue)')}${kpi('พบความผิดปกติจาก PM', ng.length, 'ป้องกันก่อนเสีย', 'var(--orange)')}${kpi('ค่าใช้จ่าย PM 12 เดือน', '฿' + fmtN(Math.round(sum(dn.filter(p => ms.includes(String(p.doneAt || '').slice(0, 7))), p => (+p.cost || 0) + partsCost(p.id)))), 'แรง + อะไหล่', 'var(--purple)')}</div>
         <div class="card"><div class="card-t">PM ตามแผน vs ทำเสร็จ รายเดือน</div><div class="chart-wrap"><canvas id="pm-c1-${svc}"></canvas></div></div>`; },
     rel: svc => (typeof relPanel === 'function' ? relPanel(svc, ['rel', 'mtbf']) : '') + `<div style="font-size:12px;color:var(--text3)">MTBF / Reliability คำนวณจากงานซ่อม (WR) เทียบชั่วโมงทำงาน · ตั้งค่าที่ ⚙ ตั้งค่า Module</div>`,
-    pdm: () => `<div class="card"><div class="card-t">🔮 PdM — Predictive Maintenance <span class="badge b-blue">เร็ว ๆ นี้</span></div><div style="font-size:13px;line-height:1.9;color:var(--text2)">บำรุงรักษาตามสภาพจริงของเครื่อง แทนรอบเวลาตายตัว — โครงสร้างที่เตรียมไว้:<br>
-      • <b>แหล่งข้อมูล:</b> IoT Monitoring (อุณหภูมิ · การสั่นสะเทือน · กระแส · ชั่วโมงเดินเครื่อง) · Log Sheet (Operation) · ค่าที่วัดจากการปิดงาน PM · ค่าเดินเครื่อง VRF (3D-VRF)<br>
-      • <b>เกณฑ์เตือน:</b> ตั้งค่า Threshold ต่ออุปกรณ์ (เช่น Vibration > 7.1 mm/s, Discharge temp > 95°C) → แจ้งเตือน → สร้าง WR / PM แบบมีเงื่อนไขอัตโนมัติ<br>
-      • <b>แนวโน้ม:</b> กราฟค่าวัดย้อนหลังต่ออุปกรณ์ + จุดที่ทำ PM / ซ่อม<br>
-      • <b>ผลลัพธ์:</b> ลดงานซ่อมฉุกเฉิน · ลด PM ที่ไม่จำเป็น</div></div>`,
-    ml: () => `<div class="card"><div class="card-t">🤖 ML — Machine Learning <span class="badge b-blue">เร็ว ๆ นี้</span></div><div style="font-size:13px;line-height:1.9;color:var(--text2)">ใช้ประวัติ WR + PM + ค่าวัดจาก PdM สร้างแบบจำลองช่วยตัดสินใจ — โครงสร้างที่เตรียมไว้:<br>
-      • <b>Failure prediction:</b> คาดการณ์อุปกรณ์ที่มีโอกาสเสียใน 30 วัน (จากความถี่ซ่อม อายุ ชั่วโมงเดินเครื่อง สาเหตุที่ผ่านมา)<br>
-      • <b>Anomaly detection:</b> ตรวจค่าวัดผิดปกติจาก IoT / Log Sheet (แนวทางเดียวกับ VRF_ML ใน 3D-VRF)<br>
-      • <b>PM optimization:</b> แนะนำรอบ PM ที่เหมาะสมต่ออุปกรณ์ · <b>Spare-part forecast:</b> เชื่อม Inventory Control คาดการณ์อะไหล่ที่ต้องใช้<br>
-      • ต้องมีข้อมูลจริงอย่างน้อย 6–12 เดือน ก่อนเปิดใช้งานแบบจำลอง</div></div>`
+    pdm: () => typeof pdxPdmTab === 'function' ? pdxPdmTab() : '',
+    ml: () => typeof pdxMlTab === 'function' ? pdxMlTab() : ''
   };
 
   /* ── เสียบเข้าแท็บเดิมของทุก Service: Work Request → wrPage · PM Plan → pmPage ── */
@@ -4806,7 +4798,7 @@ else setTimeout(()=>syncBoot(()=>{buildChrome();render()}),50);
       const o = {}; Object.keys(DEF).forEach(k => { const e = document.getElementById('mg-' + k); if (e) o[k] = k === 'skills' ? e.value.trim() : +e.value }); if (!D.modCfg) D.modCfg = {}; D.modCfg.mgmt = o; save(); closeModal(); render(); toast('บันทึกการตั้งค่าแล้ว') }, 1);
   };
   /* eNGINNo SMART BUILDING — เลือกระบบที่แสดงในหน้า 3D-iFM (ตั้งค่า › โครงสร้างแพลตฟอร์ม IFM) */
-  const SB = [['rel', '🧰', 'Reliability System', 'Hard / Soft Service · Inventory'], ['qshe', '🛡', 'Quality & Risk System', 'QSHE Management (เปิดหน้าจอใหม่)'], ['ce', '💰', 'Cost Efficiency System', 'Budget · Cost · NBV'], ['esg', '🌱', 'ESG System', 'Energy · Carbon · Waste'], ['sa', '🎓', 'Staff Academy System', 'Training · Competency · Exam'], ['rpt', '📊', 'REPORT & MONITOR', 'Dashboard แนวโน้ม 11 KPI (ปี / เดือน / วัน)']];
+  const SB = [['rel', '🧰', 'Reliability System', 'Hard / Soft Service · Inventory'], ['qshe', '🛡', 'Quality & Risk System', 'QSHE Management (เปิดหน้าจอใหม่)'], ['ce', '💰', 'Cost Efficiency System', 'Budget · Cost · NBV'], ['esg', '🌱', 'ESG System', 'Energy · Carbon · Waste'], ['sa', '🎓', 'Staff Academy System', 'Training · Competency · Exam'], ['rpt', '📊', 'REPORT & MONITOR', 'Dashboard แนวโน้ม 11 KPI (ปี / เดือน / วัน)'], ['pdx', '🔮', 'PREDICTIVE SYSTEM', 'PDM & PM Analytics App · PDM-ML']];
   const sbOn = k => { const m = (D.modCfg && D.modCfg.mgmt && D.modCfg.mgmt.sb) || {}; return m[k] !== 0 };
   window.sbSet = function (keys, on) { if (!cap('set')) { denied(); render(); return } if (!D.modCfg) D.modCfg = {}; if (!D.modCfg.mgmt) D.modCfg.mgmt = {}; const m = Object.assign({}, D.modCfg.mgmt.sb || {}); keys.forEach(k => m[k] = on ? 1 : 0); D.modCfg.mgmt.sb = m;
     if (WPF.mod && !on) WPF.mod = null; save(); render(); toast((on ? 'แสดง ' : 'ซ่อน ') + keys.map(k => SB.find(x => x[0] === k)[2]).join(', ') + ' ในหน้า 3D-iFM') };
@@ -4815,7 +4807,7 @@ else setTimeout(()=>syncBoot(()=>{buildChrome();render()}),50);
     Q.push(() => { const e = document.getElementById('grp-sb'); if (e) e.indeterminate = n > 0 && n < SB.length });
     return _pc.apply(this, arguments) + `<div class="card" style="margin-top:16px"><div class="card-t">🏢 eNGINNo SMART BUILDING <small>ติ๊กเลือกระบบที่แสดงในหน้า 3D-iFM</small></div>
       <div class="svc-grps"><div class="svc-grp g-hard" style="grid-column:1/-1"><label class="ck-main"><input type="checkbox" id="grp-sb" ${n === SB.length ? 'checked' : ''} ${E ? '' : 'disabled'} onchange="sbSet(${JSON.stringify(SB.map(x => x[0])).replace(/"/g, "'")},this.checked)"><span class="pill pill-hard">SMART BUILDING</span><small>${n}/${SB.length} แสดง</small></label>
-      ${SB.map(([k, ic, nm, th]) => `<label class="ck-sub ${sbOn(k) ? 'on' : ''}" style="--sc:${{ rel: '#F97316', qshe: '#EF4444', ce: '#F59E0B', esg: '#22C55E', sa: '#3B82F6', rpt: '#06B6D4' }[k]}"><input type="checkbox" ${sbOn(k) ? 'checked' : ''} ${E ? '' : 'disabled'} onchange="sbSet(['${k}'],this.checked)"><span class="ic">${ic}</span><span class="tx"><b>${nm}</b><small>${th}</small></span></label>`).join('')}</div></div>
+      ${SB.map(([k, ic, nm, th]) => `<label class="ck-sub ${sbOn(k) ? 'on' : ''}" style="--sc:${{ rel: '#F97316', qshe: '#EF4444', ce: '#F59E0B', esg: '#22C55E', sa: '#3B82F6', rpt: '#06B6D4', pdx: '#8B5CF6' }[k]}"><input type="checkbox" ${sbOn(k) ? 'checked' : ''} ${E ? '' : 'disabled'} onchange="sbSet(['${k}'],this.checked)"><span class="ic">${ic}</span><span class="tx"><b>${nm}</b><small>${th}</small></span></label>`).join('')}</div></div>
       <div class="sec-sub" style="margin-top:10px">ระบบที่ไม่ได้ติ๊กจะไม่แสดงในแผงซ้ายของหน้า 3D-iFM (ยังเปิดได้จากเมนูหลังบ้าน) · Reliability System = แผง Hard / Soft Service + Inventory</div></div>` } }
   const gear = () => cap('set') ? `<button class="btn btn-ghost btn-sm" onclick="mgSet()">⚙ ตั้งค่า</button>` : '';
 
@@ -5282,7 +5274,7 @@ else setTimeout(()=>syncBoot(()=>{buildChrome();render()}),50);
     if (!sbOk()) return ''; let sla = null; try { sla = typeof slaPct === 'function' ? slaPct() : null } catch (e) { }
     const A = T(), pd = A.filter(t => pend(t, todayS)).length, act = WPF.mod === 'rpt_dash';
     return `<div class="wpf-lrpt"><div class="wpf-sh">📊 REPORT & MONITOR<small>คลิกเพื่อเปิด</small></div><div class="wpf-slist"><button class="wpf-sys ${act ? 'on' : ''}" style="--sc:${AC}" onclick="wpfModOpen('rpt_dash')" title="Dashboard แนวโน้ม 11 KPI"><span class="wpf-sic">📈</span><span class="wpf-sn"><b>Dashboard</b><small>SLA · งาน · R/M/A · MTBF/MTTR · Cost · CO₂</small></span><span class="wpf-sv" style="color:${sla == null ? 'inherit' : scoreColor(sla)}">${sla == null ? '—' : sla + '%'}</span><span class="wpf-sgo">›</span></button></div></div>` };
-  if (VIEWS.front) { const _f = VIEWS.front; VIEWS.front = function () { const h = _f.apply(this, arguments); const x = wpfHd() + wpfRpt(); return h.replace('</aside><section class="wpf-main', x + '</aside><section class="wpf-main') } }
+  if (VIEWS.front) { const _f = VIEWS.front; VIEWS.front = function () { const h = _f.apply(this, arguments); const x = (typeof wpfPdx === 'function' ? wpfPdx() : '') + wpfHd() + wpfRpt(); return h.replace('</aside><section class="wpf-main', x + '</aside><section class="wpf-main') } }
   if (typeof wpfMod === 'function') { const _m = wpfMod; wpfMod = function () {
     if (WPF.mod === 'kpi') { let h = ''; try { h = VIEWS.kpi() } catch (e) { h = `<div class="au-err">❌ ${esc(e.message)}</div>` }
       return `<div class="wpf-modbar" style="--sc:#22C55E"><button class="wpf-modx" onclick="wpfModClose()">← 🏙 กลับหน้า 3D</button><div class="wpf-modt"><span>🎯</span><b>SLA & KPI SCORECARD</b><small>HARD + SOFT</small></div><div style="flex:1"></div>${UI.hdFrom === 'rpt' ? `<button class="wpf-modx" style="background:#06B6D4" onclick="UI.hdFrom='';wpfModOpen('rpt_dash')">📊 กลับ Dashboard</button>` : ''}<button class="wpf-modgo" onclick="showView('kpi')" title="เปิดเต็มจอในหลังบ้าน">🗂</button></div><div class="wpf-modbody">${h}</div>` }
@@ -5352,6 +5344,322 @@ else setTimeout(()=>syncBoot(()=>{buildChrome();render()}),50);
   .rp-v{font-size:24px;font-weight:800;line-height:1.2}.rp-v small{font-size:12px;color:var(--text3);font-weight:600}.rp-v.g{color:var(--green)}.rp-v.b{color:var(--red)}.rp-v.w{color:var(--orange)}.rp-s{font-size:11.5px;color:var(--text3);margin-bottom:4px}
   .rp-d{font-weight:700;margin-left:4px}.rp-d.g{color:var(--green)}.rp-d.b{color:var(--red)}.rp-note{font-size:10.5px;color:var(--text3);text-align:right}.rp-foot{font-size:11.5px;color:var(--text3);margin-top:10px}
   @media(max-width:1800px){.rp-strip{grid-template-columns:repeat(6,minmax(0,1fr))}}`;
+  document.head.appendChild(st);
+})();
+</script><script>/* ═══════════ V3.4 · PREDICTIVE SYSTEM — PDM & PM Analytics App (ลิงก์เว็บแอป) + PDM-ML (Machine Learning ในเบราว์เซอร์) ═══════════
+   ข้อมูล: ไฟล์ส่งออกจากเว็บแอป PM/PdM (PM_Checklist_Values.csv · PDM_Checklist_Values.csv หรือ .xlsx) → ตาราง pdmData (1 แถว = 1 เครื่อง × 1 ไตรมาส)
+   หัวข้อ/เกณฑ์ค่าวัด: ตาราง pdmItem (ระบบเดาประเภทค่าจากขนาดตัวเลขให้ก่อน · แก้ชื่อ/หน่วย/เกณฑ์ได้ในหน้าตั้งค่า)
+   วิเคราะห์ 4 มุม: ① ภาพรวมประสิทธิภาพต่ออุปกรณ์ ② อุปกรณ์เสี่ยงชำรุด ③ สมการความสัมพันธ์ (Logistic Regression) + แนวโน้ม ④ PM ↔ PDM
+   PM = มองการลงมือทำ (ทำครบไตรมาส · กรอกครบ · แก้ข้อบกพร่องได้ · ไม่เกิดซ้ำ) · PDM = ค่าที่วัดได้ สะท้อนกลับว่า PM จับปัญหาได้จริงไหม */
+(function () {
+  if (typeof SCH !== 'object' || typeof VIEWS !== 'object') return;
+  const APP0 = 'https://pdm-maintenance-staging.pages.dev/';
+  const KINDS = { volt: ['แรงดันไฟฟ้า', 'V'], amp: ['กระแสไฟฟ้า', 'A'], ins: ['ความต้านทานฉนวน', 'MΩ'], vib: ['การสั่นสะเทือน', 'mm/s'], temp: ['อุณหภูมิ', '°C'], rpm: ['ความเร็วรอบ', 'rpm'], num: ['ค่าตรวจวัด', ''], grade: ['หัวข้อตรวจ PM (A/B/F)', ''] };
+  const KO = Object.entries(KINDS).map(([k, v]) => [k, v[0]]);
+  SCH.pdmData = { label: 'PDM / PM ผลตรวจ (Predictive)', pfx: 'PX', fields: [
+    { k: 'module', l: 'Module (PM / PDM)', t: 'select', o: ['PM', 'PDM'], req: 1 }, { k: 'building', l: 'อาคาร', t: 'text', req: 1 }, { k: 'system', l: 'ระบบ', t: 'text', req: 1 }, { k: 'machine', l: 'รหัสเครื่อง', t: 'text', req: 1 },
+    { k: 'year', l: 'ปี', t: 'number' }, { k: 'quarter', l: 'ไตรมาส', t: 'number' }, { k: 'revision', l: 'Revision', t: 'number' }, { k: 'date', l: 'วันที่ตรวจ', t: 'date' }, { k: 'n', l: 'จำนวนช่องที่มีค่า', t: 'number' },
+    { k: 'vals', l: 'ค่าผลตรวจ (JSON: {"v3.3":"2.6","r24":"398/400/401"})', t: 'textarea' }, { k: 'src', l: 'แหล่ง / ไฟล์', t: 'text' }],
+    cols: ['id', 'module', 'building', 'system', 'machine', 'year', 'quarter', 'date', 'n'], sort: (a, b) => String(a.id).localeCompare(String(b.id)) };
+  SCH.pdmItem = { label: 'หัวข้อ & เกณฑ์ค่าวัด (Predictive)', pfx: 'PI', fields: [
+    { k: 'module', l: 'Module', t: 'select', o: ['PM', 'PDM'], req: 1 }, { k: 'system', l: 'ระบบ', t: 'text', req: 1 }, { k: 'field', l: 'รหัสช่อง (v3.3 / r24)', t: 'text', req: 1 }, { k: 'label', l: 'ชื่อหัวข้อ', t: 'text' },
+    { k: 'kind', l: 'ประเภทค่า', t: 'select', o: KO }, { k: 'unit', l: 'หน่วย', t: 'text' }, { k: 'nominal', l: 'ค่ามาตรฐาน (Nominal)', t: 'number' }, { k: 'warn', l: 'เกณฑ์เตือน', t: 'number' }, { k: 'crit', l: 'เกณฑ์วิกฤต', t: 'number' },
+    { k: 'dir', l: 'ทิศทางผิดปกติ', t: 'select', o: [['high', 'สูงเกิน'], ['low', 'ต่ำเกิน'], ['band', 'เบี่ยงจาก Nominal (%)'], ['imb', 'ไม่สมดุลระหว่างเฟส (%)'], ['stat', 'สถิติเทียบกลุ่ม (z-score)']] }, { k: 'auto', l: 'ตั้งค่าโดย', t: 'select', o: ['ระบบเดา', 'ผู้ใช้ยืนยัน'] }, { k: 'note', l: 'หมายเหตุ', t: 'text' }],
+    cols: ['module', 'system', 'field', 'label', 'kind', 'unit', 'nominal', 'warn', 'crit', 'dir', 'auto'], sort: (a, b) => (a.module + a.system).localeCompare(b.module + b.system) || fNum(a.field) - fNum(b.field) };
+  if (typeof ENT_SVC === 'object') { ENT_SVC.pdmData = 'eng'; ENT_SVC.pdmItem = 'eng' }
+  const _e = ensureD; ensureD = function () { _e.apply(this, arguments); if (D) ['pdmData', 'pdmItem'].forEach(k => { if (!Array.isArray(D[k])) D[k] = [] }) }; try { if (D) ensureD() } catch (e) { }
+  const fNum = f => { const m = String(f).match(/(\d+)(?:\.(\d+))?/); return m ? +m[1] * 1000 + (+m[2] || 0) : 0 };
+  const CFG = () => { const c = (D.modCfg && D.modCfg.pdx) || {}; return { url: c.url || APP0 } };
+  window.pdxApp = () => window.open(CFG().url, '_blank', 'noopener');
+  const nums = v => (String(v == null ? '' : v).match(/-?\d+(?:\.\d+)?/g) || []).map(Number).filter(isFinite);
+  const isGrade = v => /^[ABFP]$/i.test(String(v || '').trim());
+  const blank = v => v == null || String(v).trim() === '' || /^(-|n\/?a)$/i.test(String(v).trim());
+  const mKey = (b, m) => b + '|' + String(m).replace(/\s*\(.*\)\s*$/, '').trim().toUpperCase();
+  const avg_ = a => a.length ? a.reduce((s, v) => s + v, 0) / a.length : null;
+  const med = a => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y), h = s.length >> 1; return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2 };
+
+  /* ─────────── นำเข้าไฟล์ ─────────── */
+  function toInsp(rows, src) {
+    const G = {};
+    rows.forEach(r => {
+      const g = k => { for (const x of Object.keys(r)) if (x.replace(/^﻿/, '').trim().toLowerCase() === k) return r[x]; return '' };
+      const mod = String(g('module')).trim().toUpperCase(); if (mod !== 'PM' && mod !== 'PDM') return;
+      const b = String(g('building')).trim(), sys = String(g('system')).trim(), mc = String(g('machine code')).trim(), y = +g('year') || +todayS.slice(0, 4), rev = +g('revision') || 1;
+      let d = g('inspection date'); if (d instanceof Date) d = isoDT(d).slice(0, 10); d = String(d || '').slice(0, 10);
+      const put = (q, key, val) => { const id = `${mod}:${b}:${mc}:${y}Q${q}`; const o = G[id] || (G[id] = { id, module: mod, building: b, system: sys, machine: mc, year: y, quarter: q, revision: rev, date: d, v: {}, src }); if (!blank(val)) o.v[key] = String(val).trim() };
+      const sf = String(g('source field')).trim();
+      if (sf) { let m; if ((m = sf.match(/^value_(.+)$/))) put(+g('quarter') || 1, 'v' + m[1], g('raw value')); else if ((m = sf.match(/^result_(\d+)_(\d+)$/))) put(+m[2] + 1, 'r' + m[1], g('raw value')); return }
+      const ri = g('row index (0-based)'); if (ri !== '' && ri != null) [1, 2, 3, 4].forEach(q => put(q, 'r' + (+ri), g('q' + q)));
+    });
+    return Object.values(G).filter(o => Object.keys(o.v).length).map(o => ({ id: o.id, module: o.module, building: o.building, system: o.system, machine: o.machine, year: o.year, quarter: o.quarter, revision: o.revision, date: o.date, n: Object.keys(o.v).length, vals: JSON.stringify(o.v), src: o.src }));
+  }
+  async function readFile(f) {
+    const nm = f.name.toLowerCase();
+    if (/\.csv$/.test(nm)) { const t = (await f.text()).replace(/^﻿/, ''); const wb = XLSX.read(t, { type: 'string', raw: true }); return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '', raw: false }) }
+    const wb = XLSX.read(await f.arrayBuffer(), { type: 'array', cellDates: true }); let out = [];
+    wb.SheetNames.forEach(n => { const r = XLSX.utils.sheet_to_json(wb.Sheets[n], { defval: '', raw: false }); if (r.length && Object.keys(r[0]).some(k => /machine code/i.test(k)) && Object.keys(r[0]).some(k => /source field|row index/i.test(k))) out = out.concat(r) });
+    return out;
+  }
+  window.pdxImport = async function (inp) {
+    if (!canEdit('pdmData', null)) { denied(); return } const files = [...(inp.files || [])]; if (!files.length) return; let all = [], bad = [];
+    for (const f of files) { try { const rows = await readFile(f), ins = toInsp(rows, f.name); if (!ins.length) bad.push(f.name); all = all.concat(ins) } catch (e) { bad.push(f.name + ' (' + e.message + ')') } }
+    inp.value = ''; if (!all.length) { toast('❌ ไม่พบข้อมูล PM / PDM ในไฟล์ — ต้องมีคอลัมน์ Module, Building, System, Machine Code, Source Field, Raw Value'); return }
+    const ids = new Map(D.pdmData.map((x, i) => [x.id, i])); let nw = 0, up = 0;
+    all.forEach(o => { if (ids.has(o.id)) { D.pdmData[ids.get(o.id)] = Object.assign(D.pdmData[ids.get(o.id)], o); up++ } else { D.pdmData.push(o); nw++ } });
+    const ni = seedItems(); CACHE = null; save(); render();
+    toast(`✅ นำเข้า ${all.length} รายการตรวจ (ใหม่ ${nw} · อัปเดต ${up})${ni ? ' · สร้างหัวข้อค่าวัด ' + ni + ' รายการ' : ''}${bad.length ? ' · ข้าม: ' + bad.join(', ') : ''}`);
+  };
+  window.pdxClear = function () { if (!canEdit('pdmData', null)) return denied(); if (!confirm('ลบข้อมูล PDM / PM ที่นำเข้าทั้งหมด (' + D.pdmData.length + ' รายการ)? หัวข้อ/เกณฑ์ค่าวัดยังเก็บไว้')) return; D.pdmData.splice(0); CACHE = null; save(); render() };
+
+  /* ─────────── เดาประเภทค่า (ตั้งต้น · แก้ได้) ─────────── */
+  function seedItems() {
+    const st = {};
+    D.pdmData.forEach(r => { const v = pv(r); Object.entries(v).forEach(([k, x]) => { const id = r.module + '|' + r.system + '|' + k, s = st[id] || (st[id] = { module: r.module, system: r.system, field: k, g: 0, n: 0, vals: [], all: [], tri: 0 }); if (isGrade(x)) s.g++; else { const n = nums(x); if (n.length) { s.n++; s.vals.push(avg_(n)); s.all.push(...n); if (n.length >= 2) s.tri++ } } }) });
+    const have = new Set(D.pdmItem.map(x => x.id)); let add = 0; const bySys = {};
+    Object.values(st).forEach(s => (bySys[s.module + '|' + s.system] = bySys[s.module + '|' + s.system] || []).push(s));
+    Object.values(bySys).forEach(L => { L.sort((a, b) => fNum(a.field) - fNum(b.field)); let prev = null;
+      L.forEach(s => { const id = s.module + '|' + s.system + '|' + s.field; const it = infer(s, prev); prev = it.kind; if (have.has(id)) return;
+        D.pdmItem.push(Object.assign({ id, module: s.module, system: s.system, field: s.field, auto: 'ระบบเดา', note: s.g >= s.n ? '' : `ค่าเฉลี่ย ${s.vals.length ? (+avg_(s.vals).toFixed(2)) : '—'} · ${s.tri ? 'ค่าหลายเฟส' : 'ค่าเดี่ยว'}` }, it)); add++ }) });
+    return add;
+  }
+  function infer(s, prev) {
+    const no = s.field.replace(/^[vr]/, ''); if (s.g >= s.n) return { kind: 'grade', label: (s.module === 'PM' ? 'หัวข้อตรวจ PM #' + (+no + 1) : 'หัวข้อ ' + no), unit: '', dir: 'high', warn: '', crit: '', nominal: '' };
+    const m = avg_(s.vals) || 0, tri = s.tri > s.n / 2, L = (k, x) => Object.assign({ kind: k, label: KINDS[k][0] + (s.module === 'PDM' ? ' (' + no + ')' : ' (แถว ' + (+no + 1) + ')'), unit: KINDS[k][1] }, x);
+    const inR = (a, b) => s.all.length && s.all.filter(x => x >= a && x <= b).length / s.all.length >= 0.85;
+    if (inR(200, 250)) return L('volt', { nominal: 230, warn: 5, crit: 10, dir: 'band' });
+    if (inR(360, 440)) return L('volt', { nominal: 400, warn: 5, crit: 10, dir: 'band' });
+    if (prev === 'volt' && m < 200) return L('amp', { nominal: '', warn: 10, crit: 20, dir: tri ? 'imb' : 'stat' });
+    if (tri && m >= 300) return L('ins', { nominal: '', warn: 100, crit: 10, dir: 'low' });
+    if (!tri && m >= 1200 && m <= 3100) return L('rpm', { nominal: Math.round(med(s.vals)), warn: 5, crit: 10, dir: 'band' });
+    if (!tri && m > 0.2 && m <= 12 && prev !== 'volt') return L('vib', { nominal: '', warn: 4.5, crit: 7.1, dir: 'high' });
+    if (!tri && m >= 25 && m <= 120) return L('temp', { nominal: '', warn: 60, crit: 75, dir: 'high' });
+    return L('num', { nominal: '', warn: 3, crit: 4.5, dir: 'stat' });
+  }
+  const pv = r => { try { return typeof r.vals === 'object' ? r.vals : JSON.parse(r.vals || '{}') } catch (e) { return {} } };
+
+  /* ─────────── วิเคราะห์ ─────────── */
+  let CACHE = null;
+  const F0 = () => { UI.pdx = UI.pdx || { tab: 'ov', b: '', s: '', m: '', q: '' }; return UI.pdx };
+  function evalVal(it, raw, fleet) {
+    const n = nums(raw); if (!n.length || !it || it.kind === 'grade') return null; const v = avg_(n), w = +it.warn, c = +it.crit; let lv = 0, msg = '', dev = null;
+    if (it.dir === 'band' && +it.nominal) { dev = Math.max(...n.map(x => Math.abs(x - it.nominal) / it.nominal * 100)); lv = dev >= c ? 2 : dev >= w ? 1 : 0; msg = `เบี่ยง ${dev.toFixed(1)}% จาก ${it.nominal}` }
+    else if (it.dir === 'imb' && n.length >= 2) { const a = avg_(n); dev = a ? Math.max(...n.map(x => Math.abs(x - a))) / a * 100 : 0; lv = dev >= c ? 2 : dev >= w ? 1 : 0; msg = `ไม่สมดุล ${dev.toFixed(1)}%` }
+    else if (it.dir === 'high' && w) { lv = v >= c && c ? 2 : v >= w ? 1 : 0; msg = `${+v.toFixed(2)} ${it.unit || ''} (เตือน ≥${w}${c ? ' · วิกฤต ≥' + c : ''})` }
+    else if (it.dir === 'low' && w) { const mn = Math.min(...n); lv = c && mn <= c ? 2 : mn <= w ? 1 : 0; msg = `ต่ำสุด ${mn} ${it.unit || ''}` }
+    else if (fleet && fleet.n >= 5 && fleet.mad > 0) { dev = (v - fleet.med) / (1.4826 * fleet.mad); lv = Math.abs(dev) >= (c || 4.5) ? 2 : Math.abs(dev) >= (w || 3) ? 1 : 0; msg = `z = ${dev.toFixed(1)} เทียบกลุ่มเดียวกัน (ค่ากลาง ${+fleet.med.toFixed(2)})` }
+    return { v, lv, msg, dev };
+  }
+  function analyze() {
+    const sig = D.pdmData.length + ':' + D.pdmItem.length + ':' + (D.pdmData[0] || {}).id + ':' + JSON.stringify(D.pdmItem.map(x => [x.warn, x.crit, x.kind, x.dir, x.nominal])).length + ':' + (D.tickets || []).length;
+    if (CACHE && CACHE.sig === sig) return CACHE;
+    const IT = {}; D.pdmItem.forEach(x => IT[x.module + '|' + x.system + '|' + x.field] = x);
+    const yNow = +todayS.slice(0, 4), qNow = Math.floor((+todayS.slice(5, 7) - 1) / 3) + 1;
+    /* fleet statistics */
+    const FL = {}; D.pdmData.forEach(r => Object.entries(pv(r)).forEach(([k, x]) => { const n = nums(x); if (n.length && !isGrade(x)) (FL[r.module + '|' + r.system + '|' + k] = FL[r.module + '|' + r.system + '|' + k] || []).push(avg_(n)) }));
+    Object.keys(FL).forEach(k => { const a = FL[k], m = med(a); FL[k] = { n: a.length, med: m, mad: med(a.map(x => Math.abs(x - m))) } });
+    /* template size per PM system */
+    const TPL = {}; D.pdmData.filter(r => r.module === 'PM').forEach(r => TPL[r.system] = Math.max(TPL[r.system] || 0, Object.keys(pv(r)).length));
+    const M = {};
+    D.pdmData.forEach(r => { const k = mKey(r.building, r.machine); const o = M[k] || (M[k] = { key: k, building: r.building, system: r.system, machine: String(r.machine).replace(/\s*\(.*\)\s*$/, ''), full: r.machine, pm: {}, pdm: [], year: r.year }); if (r.module === 'PM') o.pm[r.quarter] = r; else o.pdm.push(r); if (r.module === 'PM') o.system = r.system; o.year = Math.max(o.year, +r.year || 0) });
+    const L = Object.values(M).map(o => {
+      const qs = Object.keys(o.pm).map(Number).sort((a, b) => a - b), due = o.year < yNow ? 4 : qNow;
+      /* PM execution */
+      const done = qs.filter(q => Object.keys(pv(o.pm[q])).length > 0), tpl = TPL[o.system] || 1;
+      const comp = done.length ? avg_(done.map(q => Math.min(1, Object.keys(pv(o.pm[q])).length / tpl))) : 0;
+      const gr = q => { const v = pv(o.pm[q] || {}), g = {}; Object.entries(v).forEach(([k, x]) => { if (isGrade(x)) g[k] = String(x).trim().toUpperCase() }); return g };
+      const fq = qs.map(q => { const g = gr(q), vs = Object.values(g); return { q, n: vs.length, B: vs.filter(x => x === 'B').length, F: vs.filter(x => x === 'F').length } });
+      let fx = 0, fxN = 0, rp = 0;
+      for (let i = 0; i + 1 < done.length; i++) { const a = gr(done[i]), b = gr(done[i + 1]); Object.entries(a).forEach(([k, x]) => { if (x === 'B' || x === 'F') { fxN++; if (b[k] === 'A' || b[k] === 'P') fx++; else if (b[k] === 'B' || b[k] === 'F') rp++ } }) }
+      const cov = Math.min(1, done.length / Math.max(1, due)), fix = fxN ? fx / fxN : 1, rep = fxN ? rp / fxN : 0;
+      const pmEff = qs.length ? Math.round(100 * (0.35 * cov + 0.25 * comp + 0.25 * fix + 0.15 * (1 - rep))) : null;
+      const last = fq.filter(x => x.n).slice(-1)[0] || null, prevF = fq.filter(x => x.n && (!last || x.q < last.q));
+      /* measured values (PDM latest + PM numeric latest) */
+      const meas = [], ser = {};
+      const pd = o.pdm.sort((a, b) => String(b.date || b.quarter).localeCompare(String(a.date || a.quarter)))[0];
+      const addMeas = (r, mod) => Object.entries(pv(r)).forEach(([k, x]) => { const it = IT[mod + '|' + r.system + '|' + k]; if (!it || it.kind === 'grade' || isGrade(x)) return; const e = evalVal(it, x, FL[mod + '|' + r.system + '|' + k]); if (e) meas.push(Object.assign({ mod, field: k, it, raw: x, q: r.quarter }, e)) });
+      if (pd) addMeas(pd, 'PDM');
+      if (last) addMeas(o.pm[last.q], 'PM');
+      qs.forEach(q => Object.entries(pv(o.pm[q])).forEach(([k, x]) => { if (isGrade(x)) return; const n = nums(x), it = IT['PM|' + o.system + '|' + k]; if (!n.length || !it || it.kind === 'grade') return; (ser[k] = ser[k] || { it, pts: [] }).pts.push([q, avg_(n)]) }));
+      const cr = meas.filter(x => x.lv === 2), wn = meas.filter(x => x.lv === 1);
+      const health = meas.length ? Math.max(0, 100 - 25 * cr.length - 10 * wn.length) : null;
+      /* trends */
+      const tr = Object.entries(ser).filter(([, s]) => s.pts.length >= 2).map(([k, s]) => { const p = s.pts, n = p.length, mx = avg_(p.map(x => x[0])), my = avg_(p.map(x => x[1])); let a = 0, b = 0; p.forEach(([x, y]) => { a += (x - mx) * (y - my); b += (x - mx) ** 2 }); const sl = b ? a / b : 0, lastV = p[n - 1][1], it = s.it;
+        let toW = null; if (it.dir === 'high' && +it.warn && sl > 0 && lastV < it.warn) toW = (it.warn - lastV) / sl; if (it.dir === 'low' && +it.warn && sl < 0 && lastV > it.warn) toW = (lastV - it.warn) / -sl;
+        return { field: k, it, pts: p, slope: sl, rel: my ? sl / Math.abs(my) * 100 : 0, toW } });
+      const worstT = tr.reduce((m, t) => Math.max(m, Math.abs(t.rel) * ((t.it.dir === 'high' && t.slope > 0) || (t.it.dir === 'low' && t.slope < 0) || t.it.dir === 'band' || t.it.dir === 'stat' || t.it.dir === 'imb' ? 1 : 0)), 0);
+      /* WR history from 3D-iFM */
+      const wr = (D.tickets || []).filter(t => t.asset && mKey(o.building, t.asset) === o.key || (t.asset && String(t.asset).toUpperCase().includes(o.machine.toUpperCase())));
+      const wr90 = wr.filter(t => String(t.date).slice(0, 10) >= addD(todayS, -90)).length;
+      const kmax = (k, f) => { const a = meas.filter(x => x.it.kind === k); return a.length ? f(a) : null };
+      const feat = { vib: kmax('vib', a => Math.max(...a.map(x => x.v))), volt: kmax('volt', a => Math.max(...a.map(x => x.dev || 0))), amp: kmax('amp', a => Math.max(...a.map(x => x.dev || 0))), temp: kmax('temp', a => Math.max(...a.map(x => x.v))),
+        ins: kmax('ins', a => -Math.log10(Math.max(0.01, Math.min(...a.map(x => Math.min(...nums(x.raw))))))), hist: prevF.length ? avg_(prevF.map(x => x.n ? (x.B + 2 * x.F) / x.n * 100 : 0)) : null,
+        eff: pmEff, trend: tr.length ? worstT : null, anom: meas.length ? meas.filter(x => x.lv).length : null };
+      const y = last ? (last.F > 0 || last.B >= 2 ? 1 : 0) : null, yW = wr90 > 0 ? 1 : 0;
+      return Object.assign(o, { qs, due, done: done.length, cov, comp, fix, rep, fxN, pmEff, fq, last, meas, cr, wn, health, tr, wr, wr90, feat, y: y == null && !yW ? null : Math.max(y || 0, yW), hasPM: qs.length > 0, hasPDM: !!pd, pd });
+    });
+    const model = fit(L);
+    L.forEach(o => { o.p = model.pred(o.feat); o.risk = o.p >= 0.6 ? 'สูง' : o.p >= 0.35 ? 'กลาง' : 'ต่ำ'; o.top = model.contrib(o.feat) });
+    CACHE = { sig, L, model, IT, qNow, yNow };
+    return CACHE;
+  }
+  /* ─────────── Logistic Regression (L2 · ทำงานในเบราว์เซอร์) ─────────── */
+  const FEAT = [['vib', 'การสั่นสะเทือนสูงสุด', 'mm/s'], ['volt', 'แรงดันเบี่ยงจาก Nominal', '%'], ['amp', 'กระแสไม่สมดุล', '%'], ['temp', 'อุณหภูมิสูงสุด', '°C'], ['ins', 'ฉนวนเสื่อม (−log₁₀ MΩ)', ''], ['hist', 'อัตราพบข้อบกพร่อง PM ไตรมาสก่อน', '%'], ['eff', 'ประสิทธิภาพการทำ PM', '%'], ['trend', 'แนวโน้มค่าวัดแย่ลงต่อไตรมาส', '%'], ['anom', 'จำนวนค่าวัดนอกเกณฑ์', 'ค่า']];
+  const PRIOR = { vib: 0.9, volt: 0.4, amp: 0.6, temp: 0.5, ins: 0.6, hist: 0.8, eff: -0.6, trend: 0.5, anom: 0.7 };
+  function fit(L) {
+    const ks = FEAT.map(f => f[0]), st = {};
+    ks.forEach(k => { const a = L.map(o => o.feat[k]).filter(v => v != null && isFinite(v)); const m = avg_(a) || 0, sd = Math.sqrt(avg_(a.map(v => (v - m) ** 2)) || 0) || 1; st[k] = { m, sd, n: a.length } });
+    const use = ks.filter(k => st[k].n >= 3);
+    const z = f => use.map(k => f[k] == null || !isFinite(f[k]) ? 0 : Math.max(-4, Math.min(4, (f[k] - st[k].m) / st[k].sd)));
+    const T = L.filter(o => o.y != null), X = T.map(o => z(o.feat)), Y = T.map(o => o.y), pos = Y.filter(v => v).length;
+    const sig = t => 1 / (1 + Math.exp(-t));
+    const train = (X, Y) => { let w = use.map(() => 0), b = 0; const lr = 0.15, lam = 0.05, n = X.length || 1;
+      for (let it = 0; it < 500; it++) { const gw = w.map(() => 0); let gb = 0; for (let i = 0; i < X.length; i++) { const e = sig(b + X[i].reduce((s, v, j) => s + v * w[j], 0)) - Y[i]; gb += e; X[i].forEach((v, j) => gw[j] += e * v) } w = w.map((v, j) => v - lr * (gw[j] / n + lam * v)); b -= lr * gb / n }
+      return { w, b } };
+    const auc = (p, y) => { const P = p.filter((_, i) => y[i]), N = p.filter((_, i) => !y[i]); if (!P.length || !N.length) return null; let s = 0; P.forEach(a => N.forEach(b => s += a > b ? 1 : a === b ? 0.5 : 0)); return s / (P.length * N.length) };
+    let mode = 'ml', W, cv = null, acc = null;
+    if (T.length >= 12 && pos >= 3 && T.length - pos >= 3 && use.length) {
+      W = train(X, Y);
+      const k = 5, idx = T.map((_, i) => i), pr = new Array(T.length); for (let f = 0; f < k; f++) { const te = idx.filter(i => i % k === f), tr = idx.filter(i => i % k !== f); const m = train(tr.map(i => X[i]), tr.map(i => Y[i])); te.forEach(i => pr[i] = sig(m.b + X[i].reduce((s, v, j) => s + v * m.w[j], 0))) }
+      cv = auc(pr, Y); acc = pr.filter((p, i) => (p >= 0.5 ? 1 : 0) === Y[i]).length / T.length;
+    } else { mode = 'prior'; W = { w: use.map(k => PRIOR[k]), b: -1.2 } }
+    const pred = f => sig(W.b + z(f).reduce((s, v, j) => s + v * W.w[j], 0));
+    const contrib = f => { const zz = z(f); return use.map((k, j) => ({ k, c: zz[j] * W.w[j] })).filter(x => x.c > 0.15).sort((a, b) => b.c - a.c).slice(0, 3) };
+    return { mode, use, st, w: W.w, b: W.b, n: T.length, pos, cv, acc, pred, contrib };
+  }
+
+  /* ─────────── หน้า PDM-ML ─────────── */
+  const TABS = [['ov', '📊 ภาพรวมประสิทธิภาพ'], ['risk', '⚠ อุปกรณ์เสี่ยงชำรุด'], ['eq', '🧮 สมการ & แนวโน้ม'], ['pmx', '🔁 PM ↔ PDM'], ['data', '⚙ ข้อมูล & นำเข้า']];
+  const FN = k => (FEAT.find(f => f[0] === k) || [k, k])[1];
+  const col = v => v == null ? 'var(--text3)' : v >= 85 ? 'var(--green)' : v >= 70 ? 'var(--yellow)' : v >= 50 ? 'var(--orange)' : 'var(--red)';
+  const rcol = r => r === 'สูง' ? 'var(--red)' : r === 'กลาง' ? 'var(--orange)' : 'var(--green)';
+  const P_ = v => v == null ? '—' : Math.round(v) + '%';
+  const filt = L => { const f = F0(), q = (f.q || '').toLowerCase(); return L.filter(o => (!f.b || o.building === f.b) && (!f.s || o.system === f.s) && (!q || (o.machine + ' ' + o.system).toLowerCase().includes(q))) };
+  VIEWS.pdm_ml = function (nh) {
+    const f = F0(), A = analyze(), all = A.L, L = filt(all), md = A.model;
+    const bs = [...new Set(all.map(o => o.building))].sort(), ss = [...new Set(all.filter(o => !f.b || o.building === f.b).map(o => o.system))].sort();
+    const head = `<div class="sec-head"><div><div class="sec-title">🤖 PDM-ML · Machine Learning</div><div class="sec-sub">วิเคราะห์ PM (การลงมือทำ) + PDM (ค่าที่วัดได้) → ประสิทธิภาพ · ความเสี่ยงชำรุด · สมการ & แนวโน้ม · คำนวณในเบราว์เซอร์ ไม่ส่งข้อมูลออก</div></div><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" onclick="pdxApp()">🔗 PDM & PM Analytics App ↗</button></div></div>`;
+    const tabs = `<div class="pdx-tabs">${TABS.map(([k, l]) => `<button class="${f.tab === k ? 'on' : ''}" onclick="UI.pdx.tab='${k}';render()">${l}</button>`).join('')}</div>`;
+    if (!all.length && f.tab !== 'data') return (nh ? '' : head) + tabs + `<div class="card" style="text-align:center;padding:40px"><div style="font-size:42px">📥</div><b>ยังไม่มีข้อมูล PM / PDM</b><p style="color:var(--text3)">นำเข้าไฟล์ PM_Checklist_Values / PDM_Checklist_Values (.csv หรือ .xlsx) จากเว็บแอป PDM & PM Analytics</p><button class="btn btn-primary" onclick="UI.pdx.tab='data';render()">⚙ ไปหน้านำเข้าข้อมูล</button></div>`;
+    const bar = f.tab === 'data' ? '' : `<div class="tbar"><input class="search" id="pdx-q" placeholder="ค้นหารหัสเครื่อง…" value="${esc(f.q || '')}" oninput="UI.pdx.q=this.value;render();refocus('pdx-q')"><select class="fc" style="width:auto" onchange="UI.pdx.b=this.value;UI.pdx.s='';render()"><option value="">ทุกอาคาร</option>${bs.map(b => `<option ${f.b === b ? 'selected' : ''}>${esc(b)}</option>`).join('')}</select><select class="fc" style="width:auto" onchange="UI.pdx.s=this.value;render()"><option value="">ทุกระบบ</option>${ss.map(s => `<option ${f.s === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select><span class="count">${L.length} เครื่อง</span></div>`;
+    let body = '';
+    try { body = ({ ov: tOv, risk: tRisk, eq: tEq, pmx: tPmx, data: tData })[f.tab](L, A) } catch (e) { body = `<div class="au-err">❌ ${esc(e.message)}</div>` }
+    return (nh ? '' : head) + tabs + bar + body;
+  };
+  if (typeof TITLES === 'object') { TITLES.pdm_ml = 'PDM-ML'; TITLES.pdm_app = 'PDM & PM Analytics App' }
+  const mLink = o => `<a href="#" onclick="pdxMac('${esc(o.key)}');return false"><b>${esc(o.machine)}</b></a>`;
+  const bar = (v, c) => `<div class="pdx-bar"><i style="width:${Math.max(2, Math.min(100, v || 0))}%;background:${c}"></i></div>`;
+  function tOv(L, A) {
+    const pm = L.filter(o => o.pmEff != null), pd = L.filter(o => o.health != null), hi = L.filter(o => o.risk === 'สูง');
+    const sys = [...new Set(L.map(o => o.system))].sort(), sv = s => L.filter(o => o.system === s);
+    Q.push(() => { const a = document.getElementById('pdx-c1'); if (a && window.Chart) charts.pdx1 = new Chart(a, { type: 'bar', data: { labels: sys, datasets: [{ label: 'ประสิทธิภาพการทำ PM (%)', data: sys.map(s => { const x = sv(s).filter(o => o.pmEff != null); return x.length ? Math.round(avg_(x.map(o => o.pmEff))) : null }), backgroundColor: '#3B82F6', borderRadius: 4 }, { label: 'สุขภาพเครื่องจากค่าวัด (%)', data: sys.map(s => { const x = sv(s).filter(o => o.health != null); return x.length ? Math.round(avg_(x.map(o => o.health))) : null }), backgroundColor: '#22C55E', borderRadius: 4 }, { label: 'โอกาสชำรุดเฉลี่ย (%)', data: sys.map(s => Math.round(avg_(sv(s).map(o => o.p * 100)))), backgroundColor: '#EF4444', borderRadius: 4 }] }, options: axOpts({ scales: { y: { beginAtZero: true, max: 100 } } }) });
+      const b = document.getElementById('pdx-c2'); if (b && window.Chart) { const qs = [1, 2, 3, 4], rate = q => { const a = L.map(o => o.fq.find(x => x.q === q)).filter(x => x && x.n); const n = sum(a, x => x.n); return n ? +(sum(a, x => x.B + x.F) / n * 100).toFixed(2) : null };
+        charts.pdx2 = new Chart(b, { type: 'line', data: { labels: qs.map(q => 'Q' + q + '/' + (A.yNow + 543) + (q === A.qNow ? ' (กำลังทำ)' : '')), datasets: [{ label: 'อัตราพบข้อบกพร่อง B+F (%)', data: qs.map(rate), borderColor: '#F97316', backgroundColor: '#F9731633', fill: true, tension: .3 }, { label: 'เครื่องที่ทำ PM แล้ว', data: qs.map(q => L.filter(o => (o.fq.find(x => x.q === q) || {}).n).length), borderColor: '#3B82F6', yAxisID: 'y1', tension: .3 }] }, options: axOpts({ scales: { y: { beginAtZero: true, title: { display: true, text: '%' } }, y1: { position: 'right', beginAtZero: true, grid: { display: false } } } }) }) } });
+    const rows = [...L].sort((a, b) => b.p - a.p).slice(0, 400);
+    return `<div class="kpi-grid">${kpi('อุปกรณ์ที่มีข้อมูล', L.length, `PM ${pm.length} · PDM ${pd.length} · ${[...new Set(L.map(o => o.building))].length} อาคาร`, 'var(--accent)')}${kpi('ประสิทธิภาพการทำ PM', P_(avg_(pm.map(o => o.pmEff))), 'ทำครบไตรมาส · กรอกครบ · แก้ได้ · ไม่ซ้ำ', col(avg_(pm.map(o => o.pmEff))))}${kpi('สุขภาพจากค่าวัด', P_(avg_(pd.map(o => o.health))), `PDM + ค่าวัดใน PM · นอกเกณฑ์ ${L.reduce((s, o) => s + o.cr.length + o.wn.length, 0)} ค่า`, col(avg_(pd.map(o => o.health))))}${kpi('เสี่ยงชำรุดสูง', hi.length, 'โอกาส ≥ 60% (ML)', hi.length ? 'var(--red)' : 'var(--green)')}${kpi('ทำ PM ครบตามไตรมาส', P_(avg_(pm.map(o => o.cov * 100))), `ไตรมาสที่ถึงกำหนด ${A.qNow}/4`, col(avg_(pm.map(o => o.cov * 100))))}</div>
+      <div class="grid-2"><div class="card"><div class="card-t">ภาพรวมตามระบบ</div><div class="chart-wrap"><canvas id="pdx-c1"></canvas></div></div><div class="card"><div class="card-t">แนวโน้มข้อบกพร่องจาก PM รายไตรมาส</div><div class="chart-wrap"><canvas id="pdx-c2"></canvas></div></div></div>
+      <div class="card"><div class="card-t">ประสิทธิภาพรายอุปกรณ์<small>เรียงตามโอกาสชำรุด · คลิกรหัสเพื่อดูรายละเอียด</small></div><div class="table-wrap"><table><thead><tr><th>อาคาร</th><th>ระบบ</th><th>เครื่อง</th><th>PM ทำแล้ว</th><th style="min-width:130px">ประสิทธิภาพ PM</th><th style="min-width:130px">สุขภาพค่าวัด</th><th>ค่านอกเกณฑ์</th><th>โอกาสชำรุด</th><th>WR</th></tr></thead><tbody>${rows.map(o => `<tr><td>${esc(o.building)}</td><td>${esc(o.system)}</td><td>${mLink(o)}</td><td>${o.hasPM ? o.done + '/' + o.due + ' ไตรมาส' : '<span style="color:var(--text3)">—</span>'}</td><td>${o.pmEff == null ? '—' : `<b style="color:${col(o.pmEff)}">${o.pmEff}%</b>${bar(o.pmEff, col(o.pmEff))}`}</td><td>${o.health == null ? '—' : `<b style="color:${col(o.health)}">${o.health}%</b>${bar(o.health, col(o.health))}`}</td><td>${o.cr.length ? `<span class="badge b-red">วิกฤต ${o.cr.length}</span> ` : ''}${o.wn.length ? `<span class="badge b-orange">เตือน ${o.wn.length}</span>` : ''}${!o.cr.length && !o.wn.length ? (o.meas.length ? '<span class="badge b-green">ปกติ</span>' : '—') : ''}</td><td><b style="color:${rcol(o.risk)}">${Math.round(o.p * 100)}%</b> <small>${o.risk}</small></td><td>${o.wr.length || ''}</td></tr>`).join('')}</tbody></table></div></div>`;
+  }
+  const REC = { vib: 'ตรวจ Alignment / ลูกปืน / Balancing · วัดซ้ำใน 2 สัปดาห์', volt: 'ตรวจแหล่งจ่าย / ขั้วต่อ / Tap หม้อแปลง', amp: 'ตรวจขั้วต่อหลวม · Phase loss · ขดลวดมอเตอร์', temp: 'ตรวจการระบายความร้อน / หล่อลื่น / โหลดเกิน', ins: 'Megger ซ้ำ · อบไล่ความชื้นมอเตอร์ · วางแผนพันขดลวด', hist: 'ทบทวน Checklist + ปิดข้อบกพร่องที่ค้างจาก PM', eff: 'ทำ PM ให้ครบไตรมาส / กรอกผลให้ครบทุกหัวข้อ', trend: 'ติดตามแนวโน้ม · เพิ่มความถี่ตรวจวัด (PdM)', anom: 'ตรวจค่าที่ผิดปกติเทียบกลุ่มเครื่องเดียวกัน' };
+  function tRisk(L, A) {
+    const R = [...L].filter(o => o.p >= 0.35 || o.cr.length).sort((a, b) => b.p - a.p);
+    return `<div class="alert a-info" style="margin-bottom:10px">⚠ รายการอุปกรณ์ที่ <b>โอกาสชำรุด ≥ 35%</b> หรือมีค่าวัด <b>วิกฤต</b> — เหตุผลมาจากสมการในแท็บ 🧮 · กด “สร้าง WR” เพื่อส่งงานตรวจซ่อมเข้า Helpdesk</div>
+      <div class="pdx-rk">${R.map(o => `<div class="pdx-rc" style="--rc:${rcol(o.risk)}"><div class="pdx-rh"><div><b>${esc(o.machine)}</b> <span class="tag">${esc(o.building)}</span> <span class="tag">${esc(o.system)}</span></div><div class="pdx-rp">${Math.round(o.p * 100)}%<small>โอกาสชำรุด · ${o.risk}</small></div></div>
+        <div class="pdx-why">${o.top.map(t => `<span>▲ ${esc(FN(t.k))}</span>`).join('') || '<span>ประวัติ PM / ค่าวัดรวม</span>'}</div>
+        ${o.cr.concat(o.wn).slice(0, 4).map(m => `<div class="pdx-m ${m.lv === 2 ? 'c' : 'w'}">${m.lv === 2 ? '🔴' : '🟠'} ${esc(m.it.label)} — ${esc(m.msg)} <small>(${m.mod})</small></div>`).join('')}
+        <div class="pdx-rec">🛠 ${esc([...new Set(o.top.map(t => REC[t.k]).concat(o.cr.length ? [REC[o.cr[0].it.kind] || REC.anom] : []))].filter(Boolean).slice(0, 2).join(' · ') || 'ติดตามตามรอบ PM')}</div>
+        <div class="pdx-ra"><button class="btn btn-ghost btn-sm" onclick="pdxMac('${esc(o.key)}')">🔍 รายละเอียด</button>${canEdit('tickets', null) ? `<button class="btn btn-primary btn-sm" onclick="pdxWR('${esc(o.key)}')">🛠 สร้าง WR</button>` : ''}</div></div>`).join('') || '<div class="empty">ไม่มีอุปกรณ์ที่มีความเสี่ยงสูง 🎉</div>'}</div>`;
+  }
+  function tEq(L, A) {
+    const md = A.model, f = F0();
+    const eq = `logit(P) = ${md.b.toFixed(2)} ${md.use.map((k, j) => `${md.w[j] >= 0 ? '+' : '−'} ${Math.abs(md.w[j]).toFixed(2)}·Z(${FN(k)})`).join(' ')}`;
+    Q.push(() => { const a = document.getElementById('pdx-c3'); if (a && window.Chart) charts.pdx3 = new Chart(a, { type: 'bar', data: { labels: md.use.map(FN), datasets: [{ label: 'น้ำหนักในสมการ (β)', data: md.w.map(v => +v.toFixed(3)), backgroundColor: md.w.map(v => v >= 0 ? '#EF4444' : '#22C55E'), borderRadius: 4 }] }, options: axOpts({ indexAxis: 'y', plugins: { legend: { display: false } } }) }) });
+    const T = L.flatMap(o => o.tr.map(t => Object.assign({ o }, t))).filter(t => t.it.kind !== 'grade' && Math.abs(t.rel) >= 2).sort((a, b) => (a.toW == null) - (b.toW == null) || (a.toW || 0) - (b.toW || 0) || Math.abs(b.rel) - Math.abs(a.rel)).slice(0, 40);
+    const msel = L.find(o => o.key === f.m) || L.find(o => o.tr.length) || L[0];
+    if (msel && msel.tr.length) Q.push(() => { const a = document.getElementById('pdx-c4'); if (!a || !window.Chart) return; const cl = ['#3B82F6', '#F97316', '#22C55E', '#A855F7', '#EF4444', '#06B6D4'];
+      charts.pdx4 = new Chart(a, { type: 'line', data: { labels: ['Q1', 'Q2', 'Q3', 'Q4', 'Q1+', 'Q2+'], datasets: msel.tr.slice(0, 6).map((t, i) => { const d = [null, null, null, null, null, null]; t.pts.forEach(([q, v]) => d[q - 1] = +v.toFixed(2)); const lq = t.pts[t.pts.length - 1]; for (let k = lq[0] + 1; k <= 6; k++) d[k - 1] = null; return { label: t.it.label + (t.it.unit ? ' (' + t.it.unit + ')' : ''), data: d, borderColor: cl[i % 6], tension: .2, spanGaps: true } }).concat(msel.tr.slice(0, 6).map((t, i) => { const lq = t.pts[t.pts.length - 1], d = [null, null, null, null, null, null]; d[lq[0] - 1] = lq[1]; for (let k = lq[0] + 1; k <= Math.min(6, lq[0] + 2); k++) d[k - 1] = +(lq[1] + t.slope * (k - lq[0])).toFixed(2); return { label: 'คาดการณ์ ' + t.it.label, data: d, borderColor: cl[i % 6], borderDash: [5, 4], pointRadius: 0, spanGaps: true } })) }, options: axOpts({ plugins: { legend: { labels: { filter: x => !/^คาดการณ์/.test(x.text) } } } }) }) });
+    return `<div class="grid-2"><div class="card"><div class="card-t">🧮 สมการโอกาสชำรุด (Logistic Regression)<small>${md.mode === 'ml' ? `ฝึกจากข้อมูลจริง ${md.n} เครื่อง · เคยมีปัญหา ${md.pos}` : 'ข้อมูลยังน้อย → ใช้สมการตั้งต้นจากหลักวิศวกรรม (จะเรียนรู้ใหม่อัตโนมัติเมื่อข้อมูลพอ)'}</small></div>
+        <div class="pdx-eq">${esc(eq)}</div><div class="pdx-eq2">P(ชำรุด) = 1 / (1 + e<sup>−logit</sup>) · Z(x) = (x − ค่าเฉลี่ยกลุ่ม) / SD</div>
+        <div class="kpi-grid" style="margin-top:8px">${kpi('รูปแบบ', md.mode === 'ml' ? 'ML (เรียนรู้)' : 'ตั้งต้น', md.mode === 'ml' ? 'L2 Logistic · 5-fold CV' : 'ต้องการ ≥12 เครื่อง · มี/ไม่มีปัญหา ≥3', 'var(--accent)')}${kpi('AUC (Cross-validation)', md.cv == null ? '—' : md.cv.toFixed(2), md.cv == null ? '' : md.cv >= 0.75 ? 'แยกแยะได้ดี' : md.cv >= 0.6 ? 'พอใช้' : 'ยังอ่อน — ต้องการข้อมูลเพิ่ม', md.cv >= 0.75 ? 'var(--green)' : 'var(--orange)')}${kpi('ความแม่นยำ', md.acc == null ? '—' : Math.round(md.acc * 100) + '%', 'ทำนายถูก (CV)', 'var(--blue)')}</div>
+        <div style="font-size:12px;color:var(--text3);margin-top:6px"><b>ตัวแปรตาม (Y):</b> PM ไตรมาสล่าสุดพบ F ≥ 1 หรือ B ≥ 2 หรือมีงานซ่อม WR ใน 90 วัน · <b>ตัวแปรต้น (X):</b> ค่าวัด PDM/PM ล่าสุด + ประวัติ PM ไตรมาสก่อน + ประสิทธิภาพการทำ PM + แนวโน้ม (ไม่ใช้ผลเกรดไตรมาสเดียวกันเป็นตัวแปรต้น เพื่อกันข้อมูลรั่ว)</div></div>
+      <div class="card"><div class="card-t">น้ำหนักของแต่ละปัจจัย<small>แดง = เพิ่มโอกาสชำรุด · เขียว = ลดโอกาสชำรุด</small></div><div class="chart-wrap"><canvas id="pdx-c3"></canvas></div></div></div>
+      <div class="card"><div class="card-t">📈 แนวโน้มค่าวัดรายไตรมาส + คาดการณ์ 2 ไตรมาส<small>จากค่าวัดในใบ PM (V / A / อื่น ๆ)</small></div><div class="tbar"><select class="fc" style="width:auto;min-width:260px" onchange="UI.pdx.m=this.value;render()">${L.filter(o => o.tr.length).map(o => `<option value="${esc(o.key)}" ${msel && o.key === msel.key ? 'selected' : ''}>${esc(o.building + ' · ' + o.machine)}</option>`).join('')}</select></div>${msel && msel.tr.length ? '<div class="chart-wrap"><canvas id="pdx-c4"></canvas></div>' : '<div class="empty">ยังไม่มีค่าวัดหลายไตรมาส</div>'}</div>
+      <div class="card"><div class="card-t">ค่าวัดที่มีแนวโน้มเปลี่ยนแปลงชัด<small>Slope ต่อไตรมาส · ไตรมาสที่จะถึงเกณฑ์เตือน</small></div><div class="table-wrap"><table><thead><tr><th>เครื่อง</th><th>ค่าวัด</th><th>ค่าล่าสุด</th><th>เปลี่ยน/ไตรมาส</th><th>ถึงเกณฑ์เตือนใน</th></tr></thead><tbody>${T.map(t => `<tr><td>${mLink(t.o)} <small>${esc(t.o.building)}</small></td><td>${esc(t.it.label)}</td><td>${+t.pts[t.pts.length - 1][1].toFixed(2)} ${esc(t.it.unit || '')}</td><td style="color:${t.slope > 0 ? 'var(--orange)' : 'var(--blue)'}">${t.slope > 0 ? '▲' : '▼'} ${Math.abs(t.slope).toFixed(2)} (${t.rel.toFixed(1)}%)</td><td>${t.toW == null ? '—' : `<b style="color:${t.toW <= 2 ? 'var(--red)' : 'var(--orange)'}">~${t.toW.toFixed(1)} ไตรมาส</b>`}</td></tr>`).join('') || '<tr><td colspan="5" class="empty">ยังไม่พบแนวโน้มที่ชัดเจน</td></tr>'}</tbody></table></div></div>`;
+  }
+  function tPmx(L) {
+    const B = L.filter(o => o.hasPM && o.meas.length), cls = o => { const pmBad = o.last && (o.last.F > 0 || o.last.B > 0), pdBad = o.cr.length + o.wn.length > 0; return pmBad && pdBad ? 'tp' : !pmBad && pdBad ? 'miss' : pmBad && !pdBad ? 'fp' : 'ok' };
+    const G = { ok: [], tp: [], miss: [], fp: [] }; B.forEach(o => G[cls(o)].push(o));
+    const cell = (k, t, d, c) => `<div class="pdx-q" style="--qc:${c}"><b>${G[k].length}</b><span>${t}</span><small>${d}</small></div>`;
+    const pmL = L.filter(o => o.hasPM).sort((a, b) => (a.pmEff || 0) - (b.pmEff || 0)).slice(0, 200);
+    return `<div class="alert a-info" style="margin-bottom:10px">🔁 <b>PDM สะท้อนกลับไปที่ PM:</b> ถ้าค่าที่วัดได้ผิดปกติ แต่ใบ PM ไตรมาสล่าสุดให้ผล “A ทั้งหมด” แปลว่า <b>PM ยังจับปัญหาไม่ได้</b> → ควรทบทวน Checklist / วิธีตรวจ / การอบรมช่าง</div>
+      <div class="pdx-qd">${cell('ok', 'PM ปกติ · ค่าวัดปกติ', 'สอดคล้อง ✔', 'var(--green)')}${cell('tp', 'PM พบปัญหา · ค่าวัดผิดปกติ', 'สอดคล้อง — เร่งแก้', 'var(--orange)')}${cell('miss', 'PM ปกติ · แต่ค่าวัดผิดปกติ', '⚠ PM ไม่สะท้อนสภาพจริง', 'var(--red)')}${cell('fp', 'PM พบปัญหา · ค่าวัดปกติ', 'ปัญหาเชิงกล/สภาพภายนอก', 'var(--blue)')}</div>
+      ${G.miss.length ? `<div class="card"><div class="card-t" style="color:var(--red)">⚠ เครื่องที่ PM ไม่สะท้อนค่าที่วัดได้ (${G.miss.length})</div><div class="table-wrap"><table><thead><tr><th>เครื่อง</th><th>ผล PM ล่าสุด</th><th>ค่าวัดที่ผิดปกติ</th></tr></thead><tbody>${G.miss.map(o => `<tr><td>${mLink(o)} <small>${esc(o.building)} · ${esc(o.system)}</small></td><td>Q${o.last.q}: A ทั้งหมด (${o.last.n} หัวข้อ)</td><td>${o.cr.concat(o.wn).map(m => `${m.lv === 2 ? '🔴' : '🟠'} ${esc(m.it.label)} — ${esc(m.msg)}`).join('<br>')}</td></tr>`).join('')}</tbody></table></div></div>` : ''}
+      <div class="card"><div class="card-t">🛠 ประสิทธิภาพการลงมือทำ PM รายเครื่อง<small>คะแนน = 35% ทำครบไตรมาส + 25% กรอกครบ + 25% แก้ข้อบกพร่องได้ในรอบถัดไป + 15% ไม่เกิดซ้ำ</small></div><div class="table-wrap"><table><thead><tr><th>เครื่อง</th><th>ทำครบไตรมาส</th><th>กรอกครบ</th><th>ข้อบกพร่องที่ติดตาม</th><th>แก้ได้</th><th>เกิดซ้ำ</th><th>Revision</th><th>คะแนน PM</th></tr></thead><tbody>${pmL.map(o => `<tr><td>${mLink(o)} <small>${esc(o.building)} · ${esc(o.system)}</small></td><td>${o.done}/${o.due}</td><td>${P_(o.comp * 100)}</td><td>${o.fxN || 0}</td><td>${o.fxN ? P_(o.fix * 100) : '—'}</td><td>${o.fxN ? P_(o.rep * 100) : '—'}</td><td>${Math.max(...Object.values(o.pm).map(r => +r.revision || 1))}</td><td><b style="color:${col(o.pmEff)}">${o.pmEff}%</b></td></tr>`).join('')}</tbody></table></div></div>`;
+  }
+  function tData(L, A) {
+    const ed = canEdit('pdmData', null), n = m => D.pdmData.filter(r => r.module === m), bl = [...new Set(D.pdmData.map(r => r.building))];
+    return `<div class="grid-2"><div class="card"><div class="card-t">📥 นำเข้าข้อมูล PM / PDM<small>ช่วงแรกนำเข้าไฟล์ · ต่อไปเชื่อม Google Sheet</small></div>
+      <div style="font-size:13px;line-height:1.8;color:var(--text2)">รองรับไฟล์ส่งออกจาก <b>PDM & PM Analytics App</b>:<br>• <b>PM_Checklist_Values.csv</b> / <b>PDM_Checklist_Values.csv</b> (Module, Building, System, Machine Code, Year, Quarter, Revision, Source Field, Raw Value)<br>• <b>PM_Checklist_Database.xlsx</b> / <b>PDM_Checklist_Database.xlsx</b> (ชีต Check List)<br>เลือกได้หลายไฟล์พร้อมกัน · นำเข้าซ้ำ = อัปเดตทับไตรมาสเดิม</div>
+      ${ed ? `<label class="btn btn-primary" style="margin-top:10px;cursor:pointer">📂 เลือกไฟล์ CSV / XLSX<input type="file" accept=".csv,.xlsx,.xls" multiple hidden onchange="pdxImport(this)"></label> <button class="btn btn-ghost btn-sm" style="margin-top:10px" onclick="pdxClear()">🗑 ล้างข้อมูลที่นำเข้า</button>` : '<div class="alert a-warn">ต้องมีสิทธิ์แก้ไข Engineering เพื่อนำเข้า</div>'}
+      <div class="kpi-grid" style="margin-top:12px">${kpi('PM (เครื่อง×ไตรมาส)', n('PM').length, [...new Set(n('PM').map(r => r.building + r.machine))].length + ' เครื่อง', 'var(--blue)')}${kpi('PDM (การตรวจวัด)', n('PDM').length, [...new Set(n('PDM').map(r => r.building + r.machine))].length + ' เครื่อง', 'var(--green)')}${kpi('อาคาร', bl.length, bl.join(' · '), 'var(--accent)')}</div></div>
+      <div class="card"><div class="card-t">🔗 PDM & PM Analytics App</div><div style="font-size:13px;color:var(--text2);margin-bottom:8px">เว็บแอปบันทึก PM / PdM ของ Engineering Maintenance (Bhiraj Buri) — ปุ่มลิงก์ในหน้า 3D, หลังบ้าน และ Engineering › PdM ใช้ URL นี้</div>
+        <div style="display:flex;gap:6px"><input class="fc" id="pdx-url" value="${esc(CFG().url)}" ${cap('set') ? '' : 'disabled'}>${cap('set') ? `<button class="btn btn-ghost btn-sm" onclick="pdxUrl()">💾 บันทึก</button>` : ''}<button class="btn btn-primary btn-sm" onclick="pdxApp()">เปิด ↗</button></div>
+        <div style="font-size:12px;color:var(--text3);margin-top:10px">ขั้นต่อไป (เชื่อม Google Sheet): ตั้งให้เว็บแอปส่งออกตาราง Check List Values ลง Google Sheet ชีตเดียวกับฐานข้อมูล 3D-iFM (ชีต pdmData) → ระบบดึงอัตโนมัติผ่านการซิงก์ปกติ</div></div></div>
+      <div class="card"><div class="card-t">📏 หัวข้อ & เกณฑ์ค่าวัด<small>ระบบเดาประเภทค่าจากขนาดตัวเลขให้ก่อน (“ระบบเดา”) — แก้ชื่อหัวข้อ หน่วย เกณฑ์เตือน/วิกฤต ให้ตรงกับใบตรวจจริงแล้วเปลี่ยนเป็น “ผู้ใช้ยืนยัน”</small></div>
+        <div style="font-size:12px;color:var(--text2);margin-bottom:6px">ค่าตั้งต้น: แรงดัน ±5% เตือน / ±10% วิกฤต · กระแสไม่สมดุล 10% / 20% · Vibration ISO 10816 4.5 / 7.1 mm/s · อุณหภูมิ 60 / 75 °C · ฉนวน &lt; 100 / &lt; 10 MΩ · ค่าอื่น z-score เทียบเครื่องในระบบเดียวกัน 3 / 4.5</div>
+        ${tbl('pdmItem', { key: 'pdi' })}</div>`;
+  }
+  window.pdxUrl = function () { if (!cap('set')) return denied(); const v = String(document.getElementById('pdx-url').value || '').trim(); if (!/^https:\/\/[^\s]+$/.test(v)) { toast('URL ต้องขึ้นต้นด้วย https://'); return } D.modCfg = D.modCfg || {}; D.modCfg.pdx = Object.assign({}, D.modCfg.pdx, { url: v }); save(); toast('บันทึก URL แล้ว') };
+  /* รายละเอียดเครื่อง */
+  window.pdxMac = function (k) {
+    const o = analyze().L.find(x => x.key === k); if (!o) return;
+    const qrow = `<table class="pdx-qt"><thead><tr><th>ไตรมาส</th><th>หัวข้อ</th><th>B</th><th>F</th></tr></thead><tbody>${[1, 2, 3, 4].map(q => { const x = o.fq.find(z => z.q === q); return `<tr><td>Q${q}</td><td>${x && x.n ? x.n : '—'}</td><td>${x && x.B ? `<b style="color:var(--orange)">${x.B}</b>` : x && x.n ? 0 : ''}</td><td>${x && x.F ? `<b style="color:var(--red)">${x.F}</b>` : x && x.n ? 0 : ''}</td></tr>` }).join('')}</tbody></table>`;
+    const meas = o.meas.sort((a, b) => b.lv - a.lv).map(m => `<tr><td>${m.mod}</td><td>${esc(m.it.label)}</td><td>${esc(m.raw)} ${esc(m.it.unit || '')}</td><td>${m.lv === 2 ? '<span class="badge b-red">วิกฤต</span>' : m.lv ? '<span class="badge b-orange">เตือน</span>' : '<span class="badge b-green">ปกติ</span>'}</td><td style="font-size:11.5px">${esc(m.msg)}</td></tr>`).join('');
+    xModal('🤖 ' + o.machine + ' · ' + o.building, `<div class="fg full"><div class="kpi-grid">${kpi('โอกาสชำรุด', Math.round(o.p * 100) + '%', o.risk, rcol(o.risk))}${kpi('ประสิทธิภาพ PM', P_(o.pmEff), o.hasPM ? `ทำ ${o.done}/${o.due} ไตรมาส` : 'ไม่มีข้อมูล PM', col(o.pmEff))}${kpi('สุขภาพค่าวัด', P_(o.health), o.hasPDM ? 'มีข้อมูล PDM' + (o.pd.date ? ' ' + fmtD(o.pd.date) : '') : 'ค่าวัดจาก PM', col(o.health))}${kpi('WR ที่เกี่ยวข้อง', o.wr.length, o.wr90 ? o.wr90 + ' งานใน 90 วัน' : '', 'var(--blue)')}</div>
+      <div class="grid-2"><div><b>PM รายไตรมาส (${esc(o.system)})</b>${qrow}</div><div><b>ปัจจัยที่ทำให้เสี่ยง</b><div class="pdx-why" style="margin-top:6px">${o.top.map(t => `<span>▲ ${esc(FN(t.k))}</span>`).join('') || '<span>ไม่มีปัจจัยเด่น</span>'}</div>${o.tr.length ? `<b style="display:block;margin-top:8px">แนวโน้ม</b>${o.tr.map(t => `<div style="font-size:12px">${esc(t.it.label)}: ${t.pts.map(p => 'Q' + p[0] + ' ' + (+p[1].toFixed(1))).join(' → ')} ${t.toW != null ? `<b style="color:var(--orange)">(ถึงเกณฑ์เตือน ~${t.toW.toFixed(1)} ไตรมาส)</b>` : ''}</div>`).join('')}` : ''}</div></div>
+      <b>ค่าที่วัดได้ล่าสุด</b><div class="table-wrap"><table><thead><tr><th>แหล่ง</th><th>หัวข้อ</th><th>ค่า</th><th>สถานะ</th><th>เกณฑ์</th></tr></thead><tbody>${meas || '<tr><td colspan="5" class="empty">ไม่มีค่าตรวจวัด</td></tr>'}</tbody></table></div>
+      <div style="display:flex;gap:6px;margin-top:8px"><button type="button" class="btn btn-ghost btn-sm" onclick="pdxApp()">🔗 เปิดใบตรวจในเว็บแอป ↗</button>${canEdit('tickets', null) ? `<button type="button" class="btn btn-primary btn-sm" onclick="closeModal();pdxWR('${esc(o.key)}')">🛠 สร้าง WR ตรวจซ่อม</button>` : ''}</div></div>`, '', null, 1);
+  };
+  window.pdxWR = function (k) {
+    const o = analyze().L.find(x => x.key === k); if (!o) return; const m = o.cr.concat(o.wn).slice(0, 3).map(x => x.it.label + ' ' + x.msg).join(' · ');
+    const desc = `[PDM-ML] ${o.machine} (${o.building} · ${o.system}) โอกาสชำรุด ${Math.round(o.p * 100)}%${m ? ' — ' + m : ''}`;
+    if (typeof wrNew === 'function') wrNew({ service: 'eng', asset: o.machine, desc, priority: o.risk === 'สูง' ? 'P2' : 'P3', category: 'PdM / ตรวจสภาพ' }); else openForm('tickets', null, { service: 'eng', asset: o.machine, desc });
+  };
+
+  /* ─────────── จุดเข้าใช้งาน ─────────── */
+  VIEWS.pdm_app = () => `<div class="sec-head"><div><div class="sec-title">🔗 PDM & PM Analytics App</div><div class="sec-sub">เว็บแอป Engineering Maintenance — Preventive (PM) & Predictive (PdM) Maintenance · ใช้บัญชี Bhiraj Buri</div></div></div><div class="card" style="text-align:center;padding:36px"><div style="font-size:46px">🛠</div><p>เปิดในแท็บใหม่ (ระบบแยก มีการเข้าสู่ระบบของตัวเอง)</p><button class="btn btn-primary" onclick="pdxApp()">เปิด PDM & PM Analytics App ↗</button><div style="margin-top:10px;font-size:12px;color:var(--text3)">${esc(CFG().url)}</div><div style="margin-top:14px"><button class="btn btn-ghost btn-sm" onclick="showView('pdm_ml')">🤖 ไปที่ PDM-ML</button></div></div>`;
+  if (typeof showView === 'function') { const _sv = showView; showView = function (id) { if (id === 'pdm_app') { pdxApp(); return } return _sv.apply(this, arguments) } }
+  /* เมนูหลังบ้าน: กลุ่ม Predictive System ต่อจาก Soft Service */
+  if (typeof buildNav === 'function') { const _bn = buildNav; buildNav = function () {
+    if (!NAV.some(g => g[0] === 'Predictive System')) { const i = NAV.findIndex(g => g[2].some(x => x[0] === 'hk')); NAV.splice(i < 0 ? NAV.length : i + 1, 0, ['Predictive System', '#8B5CF6', [['pdm_app', '🔗', 'PDM & PM Analytics App', 'เว็บแอป PM / PdM ↗'], ['pdm_ml', '🤖', 'PDM-ML', 'Machine Learning']]]) }
+    return _bn.apply(this, arguments) } }
+  /* หน้า 3D: ซ้ายกลาง PREDICTIVE SYSTEM */
+  const sbOk = () => typeof sbOn !== 'function' || sbOn('pdx');
+  window.wpfPdx = function () {
+    if (!sbOk()) return ''; let hi = 0, n = 0; try { const A = analyze(); n = A.L.length; hi = A.L.filter(o => o.risk === 'สูง').length } catch (e) { }
+    return `<div class="wpf-lrpt"><div class="wpf-sh">🔮 PREDICTIVE SYSTEM<small>PM + PdM</small></div><div class="wpf-slist">
+      <button class="wpf-sys" style="--sc:#8B5CF6" onclick="pdxApp()" title="เปิดเว็บแอป PDM & PM Analytics"><span class="wpf-sic">🔗</span><span class="wpf-sn"><b>PDM & PM Analytics App</b><small>บันทึก PM / PdM · Bhiraj Buri</small></span><span class="wpf-sv">↗</span></button>
+      <button class="wpf-sys ${WPF.mod === 'pdm_ml' ? 'on' : ''}" style="--sc:#EC4899" onclick="if(WPF.mod==='pdm_ml'){wpfModClose()}else{WPF.mod='pdm_ml';render()}" title="Machine Learning จากข้อมูล PM + PDM"><span class="wpf-sic">🤖</span><span class="wpf-sn"><b>PDM-ML</b><small>${n ? n + ' เครื่อง · เสี่ยงสูง ' + hi : 'นำเข้าข้อมูลเพื่อเริ่ม'}</small></span><span class="wpf-sv" style="color:${hi ? 'var(--red)' : 'var(--green)'}">${n ? hi : '—'}</span><span class="wpf-sgo">›</span></button></div></div>` };
+  if (typeof wpfMod === 'function') { const _m = wpfMod; wpfMod = function () {
+    if (WPF.mod !== 'pdm_ml') return _m.apply(this, arguments); let h = ''; try { h = VIEWS.pdm_ml(1) } catch (e) { h = `<div class="au-err">❌ ${esc(e.message)}</div>` }
+    return `<div class="wpf-modbar" style="--sc:#EC4899"><button class="wpf-modx" onclick="wpfModClose()">← 🏙 กลับหน้า 3D</button><div class="wpf-modt"><span>🤖</span><b>PDM-ML</b><small>PREDICTIVE SYSTEM</small></div><div style="flex:1"></div><button class="wpf-modgo" onclick="pdxApp()" title="PDM & PM Analytics App">🔗</button><button class="wpf-modgo" onclick="showView('pdm_ml')" title="เปิดเต็มจอในหลังบ้าน">🗂</button></div><div class="wpf-modbody">${h}</div>` } }
+  /* Engineering › Preventive › PdM / ML */
+  window.pdxPdmTab = () => { let s = ''; try { const A = analyze(); s = A.L.length ? `${A.L.length} เครื่อง · PM ${D.pdmData.filter(r => r.module === 'PM').length} · PDM ${D.pdmData.filter(r => r.module === 'PDM').length} รายการตรวจ · เสี่ยงสูง ${A.L.filter(o => o.risk === 'สูง').length}` : 'ยังไม่ได้นำเข้าข้อมูล' } catch (e) { }
+    return `<div class="card pdx-app"><div><div class="card-t">🔮 PdM — PDM & PM Analytics App</div><p style="font-size:13px;color:var(--text2);margin:0 0 8px">บันทึก Preventive (PM) & Predictive (PdM) Maintenance ของ Engineering Maintenance — Bhiraj Buri Group · ใบตรวจ ค่าที่วัด รูปถ่าย และรายงาน อยู่ในเว็บแอปนี้</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-primary" onclick="pdxApp()">🔗 เปิด PDM & PM Analytics App ↗</button><button class="btn btn-ghost" onclick="showView('pdm_ml')">🤖 วิเคราะห์ด้วย PDM-ML ›</button>${canEdit('pdmData', null) ? `<label class="btn btn-ghost" style="cursor:pointer">📥 นำเข้าไฟล์ PM / PDM<input type="file" accept=".csv,.xlsx,.xls" multiple hidden onchange="pdxImport(this)"></label>` : ''}</div><div style="font-size:12px;color:var(--text3);margin-top:8px">ข้อมูลในระบบ: ${s} · ${esc(CFG().url)}</div></div><div class="pdx-logo">PM<br>PdM</div></div>` };
+  window.pdxMlTab = () => { let h = ''; try { h = VIEWS.pdm_ml(1) } catch (e) { h = `<div class="au-err">❌ ${esc(e.message)}</div>` } return h };
+  /* ตั้งค่า: การ์ดนำเข้าข้อมูล */
+  if (VIEWS.settings) { const _s = VIEWS.settings; VIEWS.settings = function () { const h = _s.apply(this, arguments); if (!canEdit('pdmData', null)) return h;
+    const n = D.pdmData.length; return h + `<div class="card" style="margin-top:14px"><div class="card-t">🔮 Predictive System — นำเข้าข้อมูล PDM / PM<small>ไฟล์จาก PDM & PM Analytics App (.csv / .xlsx) · ต่อไปเชื่อม Google Sheet</small></div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><label class="btn btn-primary btn-sm" style="cursor:pointer">📂 เลือกไฟล์ PM / PDM<input type="file" accept=".csv,.xlsx,.xls" multiple hidden onchange="pdxImport(this)"></label><button class="btn btn-ghost btn-sm" onclick="UI.pdx=Object.assign(UI.pdx||{},{tab:'data'});showView('pdm_ml')">📏 หัวข้อ & เกณฑ์ค่าวัด ›</button><span style="font-size:12.5px;color:var(--text3)">ในระบบ ${n} รายการตรวจ (PM ${D.pdmData.filter(r => r.module === 'PM').length} · PDM ${D.pdmData.filter(r => r.module === 'PDM').length})</span></div></div>` } }
+
+  const st = document.createElement('style');
+  st.textContent = `.pdx-tabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:10px;border-bottom:1px solid var(--border)}.pdx-tabs button{border:0;background:none;color:var(--text2);padding:8px 12px;font:inherit;font-size:13px;cursor:pointer;border-bottom:2px solid transparent}.pdx-tabs button.on{color:#EC4899;border-bottom-color:#EC4899;font-weight:700}
+  .pdx-bar{height:5px;background:var(--bg);border-radius:3px;overflow:hidden;margin-top:3px}.pdx-bar i{display:block;height:100%}
+  .pdx-rk{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:10px}.pdx-rc{background:var(--bg2);border:1px solid var(--border);border-left:4px solid var(--rc);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:5px}.pdx-rh{display:flex;justify-content:space-between;gap:8px}.pdx-rp{font-size:24px;font-weight:800;color:var(--rc);text-align:right;line-height:1}.pdx-rp small{display:block;font-size:10.5px;color:var(--text3);font-weight:500}
+  .pdx-why{display:flex;flex-wrap:wrap;gap:4px}.pdx-why span{font-size:11px;background:color-mix(in srgb,var(--red) 12%,transparent);color:var(--red);border-radius:6px;padding:1px 7px}.pdx-m{font-size:12px}.pdx-m.c{color:var(--red)}.pdx-m.w{color:var(--orange)}.pdx-rec{font-size:12px;color:var(--text2);background:var(--bg);border-radius:8px;padding:5px 8px}.pdx-ra{display:flex;gap:6px;justify-content:flex-end}
+  .pdx-eq{font-family:ui-monospace,Consolas,monospace;font-size:12.5px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px;line-height:1.7;word-break:break-word}.pdx-eq2{font-size:12px;color:var(--text3);margin-top:4px}
+  .pdx-qd{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px}.pdx-q{background:var(--bg2);border:1px solid var(--border);border-top:4px solid var(--qc);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column}.pdx-q b{font-size:28px;color:var(--qc)}.pdx-q span{font-weight:700;font-size:13px}.pdx-q small{font-size:11.5px;color:var(--text3)}
+  .pdx-qt{width:100%;font-size:12.5px;margin-top:4px}.pdx-qt th,.pdx-qt td{padding:3px 6px;border-bottom:1px solid var(--border);text-align:center}
+  .pdx-app{display:flex;gap:16px;align-items:center;justify-content:space-between}.pdx-logo{width:84px;height:84px;border-radius:18px;background:linear-gradient(135deg,#0EA5E9,#1E3A8A);color:#fff;font-weight:800;display:grid;place-items:center;text-align:center;line-height:1.1;flex:0 0 auto}
+  @media(max-width:1100px){.pdx-qd{grid-template-columns:1fr 1fr}}`;
   document.head.appendChild(st);
 })();
 </script><script>/* ═══════════ V3.2 · ประเมินผู้รับจ้าง (Vendor Evaluation) — เอกสารทางการ · สรุปคะแนนทันที · รูปผลงาน 3 รูป · ลงนาม 2 ฝ่าย · หลายครั้ง/สัญญา ═══════════
