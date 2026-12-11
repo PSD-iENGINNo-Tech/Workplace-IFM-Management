@@ -5665,7 +5665,8 @@ else setTimeout(()=>syncBoot(()=>{buildChrome();render()}),50);
 </script><script>/* ═══ V3.4.1 · หน้า 3D: คอลัมน์ซ้ายแบบพับได้ (Accordion) — แสดงเฉพาะหัวข้อหลัก + Notice · กดหัวข้อเพื่อเปิดรายการ (เปิดได้ทีละหัวข้อ) ═══ */
 (function () {
   if (!VIEWS.front) return;
-  const KEY = 'psd_ifm_acc';
+  const KEY = 'psd_ifm_acc', HK = 'psd_ifm_panels';
+  let HID = { l: false, r: false }; try { HID = Object.assign(HID, JSON.parse(localStorage.getItem(HK) || '{}')) } catch (e) { }
   let OPEN = ''; try { OPEN = JSON.parse(localStorage.getItem(KEY) || '""') || '' } catch (e) { }
   const done = t => ['Completed', 'Closed', 'Cancelled', 'Rejected'].includes(t.status);
   const keyOf = t => /SMART BUILDING/i.test(t) ? 'sb' : /RELIABILITY/i.test(t) ? 'rel' : /PREDICTIVE/i.test(t) ? 'pdx' : /HELPDESK/i.test(t) ? 'hd' : /REPORT/i.test(t) ? 'rpt' : t.slice(0, 12);
@@ -5690,10 +5691,20 @@ else setTimeout(()=>syncBoot(()=>{buildChrome();render()}),50);
       sh.insertAdjacentHTML('beforeend', `<span class="acc-ns">${notice(k, sec)}</span><span class="acc-cv">▸</span>`) });
     const u = typeof me === 'function' && me(); if (u) { const ft = document.createElement('div'); ft.className = 'acc-user';
       ft.innerHTML = `<div class="acc-u1"><span class="acc-av">${esc(ini(u.name || u.username))}</span><div class="acc-un"><b>${esc(u.name || u.username)}</b><small>${esc(roleTx(u.role))}${typeof authOnline === 'function' && authOnline() ? ' · ☁' : ''}</small></div></div>
-        <button type="button" class="acc-out" onclick="if(confirm('ออกจากระบบ?'))doLogout()">⎋ ออกจากระบบ</button>
+        <div class="acc-btns">${u.role === 'admin' ? `<button type="button" class="acc-out acc-set ${WPF.mod === 'settings' ? 'on' : ''}" onclick="accSettings()" title="ตั้งค่าระบบ (เฉพาะ Admin)">⚙ ตั้งค่า</button>` : ''}<button type="button" class="acc-out" onclick="if(confirm('ออกจากระบบ?'))doLogout()">⎋ ออกจากระบบ</button></div>
         <div class="acc-ft"><b>PSD eNGINNo · IFM</b> · Hard + Soft Services · 2026<br><a href="PSD_eNGINNo_3D-iFM_Mobile.html">📱 เปิด IFM Mobile App ›</a></div>`; al.appendChild(ft) }
+    const bd = tp.content.querySelector('.wpf-body.wpf3'); if (bd) { if (HID.l) bd.classList.add('hl'); if (HID.r) bd.classList.add('hr');
+      bd.insertAdjacentHTML('beforeend', `<button type="button" class="acc-hd acc-hdl" onclick="accHide('l')" aria-label="ซ่อน/แสดงเมนูซ้าย" title="ซ่อน / แสดงเมนูซ้าย">${HID.l ? '›' : '‹'}</button><button type="button" class="acc-hd acc-hdr" onclick="accHide('r')" aria-label="ซ่อน/แสดงแผงขวา" title="ซ่อน / แสดงแผงขวา">${HID.r ? '‹' : '›'}</button>`) }
     return tp.innerHTML;
   };
+  window.accHide = function (k) { HID[k] = !HID[k]; try { localStorage.setItem(HK, JSON.stringify(HID)) } catch (e) { }
+    const bd = document.querySelector('.wpf-body.wpf3'); if (!bd) return; bd.classList.toggle('h' + k, HID[k]);
+    const a = bd.querySelector('.acc-hdl'), b = bd.querySelector('.acc-hdr'); if (a) a.textContent = HID.l ? '›' : '‹'; if (b) b.textContent = HID.r ? '‹' : '›';
+    [0, 60, 200, 400].forEach(t => setTimeout(() => window.dispatchEvent(new Event('resize')), t)) };
+  window.accSettings = function () { if (WPF.mod === 'settings') { wpfModClose(); return } WPF.mod = 'settings'; render() };
+  if (typeof wpfMod === 'function') { const _m = wpfMod; wpfMod = function () { if (WPF.mod !== 'settings') return _m.apply(this, arguments); const u = me(); if (!u || u.role !== 'admin') { WPF.mod = null; return _m.apply(this, arguments) }
+    let h = ''; try { h = VIEWS.settings() } catch (e) { h = `<div class="au-err">❌ ${esc(e.message)}</div>` }
+    return `<div class="wpf-modbar" style="--sc:#64748B"><button class="wpf-modx" onclick="wpfModClose()">← 🏙 กลับหน้า 3D</button><div class="wpf-modt"><span>⚙</span><b>ตั้งค่าระบบ</b><small>SUPER-ADMIN</small></div><div style="flex:1"></div><button class="wpf-modgo" onclick="showView('settings')" title="เปิดในหลังบ้าน">🗂</button></div><div class="wpf-modbody">${h}</div>` } }
   const st = document.createElement('style');
   st.textContent = `aside.wpf-left{gap:0;padding:6px 0}aside.wpf-left>.acc{flex:0 0 auto!important;border:0!important;padding:0!important;display:flex;flex-direction:column;min-height:0}
   aside.wpf-left>.acc>.wpf-sh{cursor:pointer;user-select:none;align-items:center;flex-wrap:wrap;white-space:nowrap;margin:3px 8px;padding:11px 10px;border:1px solid var(--border);border-radius:10px;background:var(--bg2);font-size:12.5px;letter-spacing:.02em;transition:background .15s,border-color .15s}
@@ -5703,8 +5714,15 @@ else setTimeout(()=>syncBoot(()=>{buildChrome();render()}),50);
   aside.wpf-left>.acc>.wpf-slist{display:none}aside.wpf-left>.acc.acc-open{flex:0 1 auto!important}aside.wpf-left>.acc.acc-open>.wpf-slist{display:block;flex:0 1 auto;min-height:0;overflow:auto;padding-top:4px}`;
   st.textContent += `aside.wpf-left>.acc-user{margin-top:auto;flex:0 0 auto;padding:10px 10px 4px;border-top:1px solid var(--border)}.acc-u1{display:flex;gap:10px;align-items:center;margin-bottom:8px}.acc-av{width:34px;height:34px;border-radius:50%;background:#EF4444;color:#fff;font-weight:800;display:grid;place-items:center;flex:0 0 auto}
   .acc-un{display:flex;flex-direction:column;min-width:0}.acc-un b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.acc-un small{font-size:11px;color:var(--text3)}
-  .acc-out{width:100%;font:inherit;font-size:12.5px;font-weight:600;padding:7px;border-radius:9px;border:1px solid var(--border);background:var(--bg2);color:var(--text);cursor:pointer}.acc-out:hover{border-color:var(--red);color:var(--red)}
+  .acc-btns{display:flex;gap:6px}.acc-set.on{border-color:var(--accent);color:var(--accent)}.acc-out{flex:1;width:100%;font:inherit;font-size:12.5px;font-weight:600;padding:7px;border-radius:9px;border:1px solid var(--border);background:var(--bg2);color:var(--text);cursor:pointer}.acc-out:hover{border-color:var(--red);color:var(--red)}
   .acc-ft{font-size:10.5px;color:var(--text3);margin-top:8px;line-height:1.5}.acc-ft b{color:var(--accent)}.acc-ft a{color:var(--accent);font-weight:600;text-decoration:none}`;
+  st.textContent += `.wpf-body.wpf3{position:relative;transition:grid-template-columns .25s}.wpf-body.wpf3.hl{grid-template-columns:0 minmax(0,1fr) 340px}.wpf-body.wpf3.hr{grid-template-columns:290px minmax(0,1fr) 0}.wpf-body.wpf3.hl.hr{grid-template-columns:0 minmax(0,1fr) 0}
+  .wpf-body.wpf3.hl>aside.wpf-left,.wpf-body.wpf3.hr>aside.wpf-side{overflow:hidden;border:0;min-width:0;visibility:hidden}
+  .acc-hd{position:absolute;top:50%;transform:translateY(-50%);z-index:20;width:16px;height:64px;border:1px solid var(--border);background:var(--card,var(--bg2));color:var(--text2);font-size:14px;font-weight:800;cursor:pointer;padding:0;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+  .acc-hd:hover{background:var(--accent);color:#fff;border-color:var(--accent)}.acc-hdl{left:290px;border-radius:0 8px 8px 0;border-left:0}.acc-hdr{right:340px;border-radius:8px 0 0 8px;border-right:0}
+  .wpf-body.wpf3.hl .acc-hdl{left:0}.wpf-body.wpf3.hr .acc-hdr{right:0}
+  @media(max-width:1300px){.wpf-body.wpf3.hl{grid-template-columns:0 minmax(0,1fr) 300px}.wpf-body.wpf3.hr{grid-template-columns:260px minmax(0,1fr) 0}.acc-hdl{left:260px}.acc-hdr{right:300px}}
+  @media(max-width:1100px){.acc-hd{display:none}}`;
   document.head.appendChild(st);
 })();
 </script><script>/* ═══════════ V3.2 · ประเมินผู้รับจ้าง (Vendor Evaluation) — เอกสารทางการ · สรุปคะแนนทันที · รูปผลงาน 3 รูป · ลงนาม 2 ฝ่าย · หลายครั้ง/สัญญา ═══════════
