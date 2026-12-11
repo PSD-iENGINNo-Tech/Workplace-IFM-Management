@@ -8632,6 +8632,79 @@ var qrcode = function() {
   .iot3d-tg.crit{border-color:#EF4444;box-shadow:0 0 0 3px rgba(239,68,68,.35)}@keyframes i3b{50%{opacity:.35}}`;
   document.head.appendChild(st);
 })();
+</script><script>/* ═══ V3.4.2 · IoT ค่าทดสอบ (Manual / Demo) + แจ้งเตือนบนหน้าจอแบบกะพริบ ═══
+   ใส่ค่าสมมุติให้อุปกรณ์ IoT ได้เอง (เช่น PM2.5 70 µg/m³) → ค่าแทนที่ค่าจริง/จำลองจนกว่าจะกด “ล้างค่าทดสอบ”
+   ค่าเกินเกณฑ์ → หมุด 3D เปลี่ยนสีกะพริบ + แถบแจ้งเตือนกลางจอ (ส้ม = เตือน · แดง = วิกฤต) · คลิกเพื่อเปิดรายละเอียด / สร้าง WR
+   เก็บค่าทดสอบไว้ในเครื่องนี้เท่านั้น (localStorage) ไม่ส่งขึ้น Google Sheets */
+(function () {
+  if (typeof IOT !== 'object' || typeof iotTick !== 'function' || typeof IOT_T !== 'object') return;
+  const K = 'psd_ifm_iotman';
+  let MAN = {}; try { MAN = JSON.parse(localStorage.getItem(K) || '{}') || {} } catch (e) { MAN = {} }
+  const saveM = () => { try { localStorage.setItem(K, JSON.stringify(MAN)) } catch (e) { } };
+  const dev = id => iotDevs().find(x => x.id === id);
+  function apply() {
+    const now = Date.now(); Object.entries(MAN).forEach(([id, o]) => { const d = dev(id); if (!d || !o || !o.v) return; const base = (IOT.cur[id] && IOT.cur[id].v) || {};
+      IOT.cur[id] = { t: now, v: Object.assign({}, base, o.v), man: 1 };
+      const H = IOT.hist[id] = IOT.hist[id] || []; if (!H.length || now - H[H.length - 1][0] >= 30e3) { H.push([now, IOT.cur[id].v]); if (H.length > 400) H.shift() } });
+  }
+  const _tk = iotTick; iotTick = async function () { await _tk.apply(this, arguments); apply(); iotRefreshUI(); alertBar() };
+  apply();
+  /* ข้อความบนหมุด: ถ้ามีค่าผิดเกณฑ์ แสดงค่านั้นแทนค่าหลัก */
+  const worst = d => { const r = IOT.cur[d.id]; if (!r) return null; const L = iotLim(d), T = IOT_T[d.type] || { m: [] }; let best = null;
+    Object.keys(L).forEach(k => { const x = +r.v[k], q = L[k]; if (r.v[k] == null || isNaN(x)) return; const m = T.m.find(z => z[0] === k) || [k, k, ''];
+      let lv = 0, dir = '', lim = null; if (q.hihi != null && x >= q.hihi) { lv = 2; dir = 'hi'; lim = q.hihi } else if (q.lolo != null && x <= q.lolo) { lv = 2; dir = 'lo'; lim = q.lolo } else if (q.hi != null && x > q.hi) { lv = 1; dir = 'hi'; lim = q.hi } else if (q.lo != null && x < q.lo) { lv = 1; dir = 'lo'; lim = q.lo }
+      if (lv && (!best || lv > best.lv)) best = { lv, k, x, dir, lim, nm: m[1], u: m[2] || '' } }); return best };
+  const _mt = iotMainTxt; iotMainTxt = function (d) { const w = worst(d); return w ? `${w.nm} ${iotFmt(w.x, w.k)}${w.u ? ' ' + w.u : ''}` : _mt.apply(this, arguments) };
+  /* แถบแจ้งเตือนกะพริบ */
+  function alertBar() {
+    let el = document.getElementById('iot-alerts'); const show = CUR === 'front' || CUR === 'bcs' || CUR === 'iot';
+    if (!show) { if (el) el.remove(); return } if (!el) { el = document.createElement('div'); el.id = 'iot-alerts'; el.setAttribute('role', 'alert'); el.setAttribute('aria-live', 'polite'); document.body.appendChild(el) }
+    const L = iotDevs().map(d => ({ d, w: worst(d), e: iotEval(d) })).filter(x => x.w && (x.e.lv === 'warn' || x.e.lv === 'crit')).sort((a, b) => b.w.lv - a.w.lv).slice(0, 4);
+    el.innerHTML = L.map(({ d, w }) => `<button type="button" class="iot-al ${w.lv === 2 ? 'c' : 'w'}" onclick="iotOpen('${esc(d.id)}')" title="คลิกเพื่อดูรายละเอียด"><b>${w.lv === 2 ? '🔴 วิกฤต' : '⚠ เตือน'}</b> ${esc(w.nm)} ${w.dir === 'hi' ? 'เกินมาตรฐาน' : 'ต่ำกว่าเกณฑ์'} <b>${iotFmt(w.x, w.k)}${w.u ? ' ' + esc(w.u) : ''}</b> <small>(เกณฑ์ ${w.dir === 'hi' ? '≤' : '≥'} ${w.lim}) · ${esc(d.name)}${IOT.cur[d.id] && IOT.cur[d.id].man ? ' · 🧪 ค่าทดสอบ' : ''}</small></button>`).join('');
+    el.hidden = !L.length;
+  }
+  window.iotAlertBar = alertBar;
+  const _rf = iotRefreshUI; iotRefreshUI = function () { _rf.apply(this, arguments); alertBar() };
+  /* ── หน้าต่างใส่ค่าทดสอบ ── */
+  const preset = (d, lv) => { const T = IOT_T[d.type] || { m: [] }, L = iotLim(d), v = {};
+    let base = {}; try { base = iotSimVal(d, Date.now()) } catch (e) { } T.m.forEach(m => { if (base[m[0]] != null) v[m[0]] = base[m[0]] });
+    if (lv) { const k = Object.keys(L).find(k => k === 'pm25') || Object.keys(L)[0]; if (k) { const q = L[k];
+      if (q.hi != null || q.hihi != null) v[k] = lv === 2 ? +((q.hihi != null ? q.hihi : q.hi * 1.5) * 1.07).toFixed(1) : +(q.hihi != null ? (q.hi + q.hihi) / 2 : q.hi * 1.15).toFixed(1);
+      else v[k] = lv === 2 ? +((q.lolo != null ? q.lolo : q.lo * 0.6) * 0.9).toFixed(1) : +(q.lolo != null ? (q.lo + q.lolo) / 2 : q.lo * 0.9).toFixed(1) } }
+    return v };
+  window.iotTestOpen = function () {
+    const ds = iotDevs(); if (!ds.length) { toast('ยังไม่มีอุปกรณ์ IoT ในทะเบียน'); return }
+    const row = d => { const T = IOT_T[d.type] || { m: [], ic: '📡' }, L = iotLim(d), r = IOT.cur[d.id], o = MAN[d.id], p0 = preset(d, 0);
+      return `<div class="iotT-d" data-id="${esc(d.id)}"><div class="iotT-h"><b>${T.ic} ${esc(d.name)}</b><span class="iotT-st" data-iots="${esc(d.id)}"></span>${o ? '<span class="badge b-orange">🧪 ใช้ค่าทดสอบอยู่</span>' : ''}<span style="flex:1"></span>
+        <button type="button" class="btn btn-ghost btn-sm" onclick="iotTestPre('${esc(d.id)}',0)">✅ ปกติ</button><button type="button" class="btn btn-ghost btn-sm" style="color:var(--orange)" onclick="iotTestPre('${esc(d.id)}',1)">⚠ เตือน</button><button type="button" class="btn btn-ghost btn-sm" style="color:var(--red)" onclick="iotTestPre('${esc(d.id)}',2)">🔴 วิกฤต</button></div>
+        <div class="iotT-g">${T.m.map(m => { const q = L[m[0]] || {}, lim = [q.lo != null ? 'ต่ำ<' + q.lo : '', q.lolo != null ? 'วิกฤต≤' + q.lolo : '', q.hi != null ? 'เตือน>' + q.hi : '', q.hihi != null ? 'วิกฤต≥' + q.hihi : ''].filter(Boolean).join(' · ');
+          const v = o && o.v[m[0]] != null ? o.v[m[0]] : r && r.v[m[0]] != null ? r.v[m[0]] : p0[m[0]] != null ? p0[m[0]] : '';
+          return `<label class="iotT-f"><span>${esc(m[1])}${m[2] ? ' <small>(' + esc(m[2]) + ')</small>' : ''}</span><input class="fc" type="number" step="any" data-k="${esc(m[0])}" value="${esc(v)}" aria-label="${esc(m[1])}"><small>${lim || 'ไม่มีเกณฑ์'}</small></label>` }).join('')}</div></div>` };
+    xModal('🧪 ใส่ค่าทดสอบ IoT (Demo)', `<div class="fg full"><div class="alert a-info" style="margin-bottom:8px">ใส่ค่าสมมุติเพื่อทดสอบการแจ้งเตือน — ค่าเกินเกณฑ์จะทำให้หมุด IoT บน 3D <b>กะพริบส้ม (เตือน) / แดง (วิกฤต)</b> และขึ้นแถบแจ้งเตือนกลางจอ · ค่าทดสอบเก็บในเครื่องนี้เท่านั้น จนกว่าจะกด “ล้างค่าทดสอบ” · เกณฑ์แก้ได้ที่ IoT Monitoring › ทะเบียนอุปกรณ์ (ช่อง “เกณฑ์แจ้งเตือน”)</div>
+      ${ds.map(row).join('')}</div>`, '💾 ใช้ค่าทดสอบ', () => {
+      document.querySelectorAll('.iotT-d').forEach(el => { const id = el.dataset.id, v = {}; el.querySelectorAll('input[data-k]').forEach(i => { if (i.value !== '' && isFinite(+i.value)) v[i.dataset.k] = +i.value }); if (Object.keys(v).length) MAN[id] = { v, at: Date.now() } });
+      saveM(); apply(); closeModal(); iotRefreshUI(); try { render() } catch (e) { } toast('🧪 ใช้ค่าทดสอบ IoT แล้ว — ดูผลบนหน้า 3D');
+    }, 1);
+    setTimeout(() => { const m = document.getElementById('modal-form'); if (m && !m.querySelector('.iotT-clr')) m.querySelector('[type=submit]').insertAdjacentHTML('beforebegin', `<button type="button" class="btn btn-ghost iotT-clr" onclick="iotTestClear()">🧹 ล้างค่าทดสอบ (กลับไปค่าจริง)</button>`); iotRefreshUI() }, 50);
+  };
+  window.iotTestPre = function (id, lv) { const d = dev(id); if (!d) return; const v = preset(d, lv), el = document.querySelector(`.iotT-d[data-id="${CSS.escape(id)}"]`); if (!el) return; el.querySelectorAll('input[data-k]').forEach(i => { if (v[i.dataset.k] != null) i.value = v[i.dataset.k] }) };
+  window.iotTestClear = function () { MAN = {}; saveM(); Object.keys(IOT.cur).forEach(id => { if (IOT.cur[id] && IOT.cur[id].man) delete IOT.cur[id] }); closeModal(); iotTick().then(() => { try { render() } catch (e) { } }); toast('ล้างค่าทดสอบแล้ว') };
+  /* ปุ่มเข้าใช้: แท็บ IoT ขวามือหน้า 3D + หน้า IoT Monitoring */
+  if (typeof wpfSide === 'function') { const _ws = wpfSide; wpfSide = function () { const h = _ws.apply(this, arguments); if (WPF.side !== 'iot' || !(cap('e') || cap('set'))) return h; const n = Object.keys(MAN).length;
+    return h.replace('<div class="wpf-list">', `<div class="wpf-list"><div class="iotT-bar"><button type="button" class="btn btn-sm iotT-go" onclick="iotTestOpen()">🧪 ใส่ค่าทดสอบ IoT${n ? ' (' + n + ')' : ''}</button>${n ? '<button type="button" class="btn btn-ghost btn-sm" onclick="iotTestClear()" title="ล้างค่าทดสอบ">🧹 ล้าง</button>' : ''}</div>`) } }
+  if (VIEWS.iot) { const _v = VIEWS.iot; VIEWS.iot = function () { const h = _v.apply(this, arguments); return (cap('e') || cap('set')) ? h.replace(`<div style="display:flex;gap:8px">`, `<div style="display:flex;gap:8px"><button class="btn btn-ghost btn-sm" style="border-color:var(--orange);color:var(--orange)" onclick="iotTestOpen()">🧪 ใส่ค่าทดสอบ</button>`) : h } }
+  const _rd = render; render = function () { const r = _rd.apply(this, arguments); setTimeout(alertBar, 30); return r };
+  const st = document.createElement('style');
+  st.textContent = `#iot-alerts{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:900;display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none;max-width:min(760px,90vw)}#iot-alerts[hidden]{display:none}
+  .iot-al{pointer-events:auto;font:inherit;font-size:13px;border:2px solid var(--ac);color:#fff;background:var(--ac);border-radius:999px;padding:7px 16px;cursor:pointer;box-shadow:0 6px 22px color-mix(in srgb,var(--ac) 45%,transparent);animation:iotBlink 1s steps(1,end) infinite;text-align:left}
+  .iot-al.w{--ac:#F97316}.iot-al.c{--ac:#EF4444;animation-duration:.6s}.iot-al small{opacity:.9;font-size:11.5px}
+  @keyframes iotBlink{0%{background:var(--ac);color:#fff}50%{background:color-mix(in srgb,var(--ac) 18%,#111);color:#fff}}
+  @media (prefers-reduced-motion:reduce){.iot-al{animation:none}}
+  .iotT-d{border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin-bottom:8px}.iotT-h{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:6px}.iotT-st{font-size:11px;color:#fff;border-radius:6px;padding:1px 7px}
+  .iotT-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.iotT-f{display:flex;flex-direction:column;gap:2px;font-size:12px}.iotT-f small{font-size:10.5px;color:var(--text3)}
+  .iotT-bar{display:flex;gap:6px;padding:2px 0 8px;position:sticky;top:0;z-index:2;background:var(--card,var(--bg))}.iotT-go{flex:1;justify-content:center;background:#F97316;color:#fff;border-color:#F97316;font-weight:700}`;
+  document.head.appendChild(st);
+})();
 </script>
 <script>/* ═══════════════ V2.4 · Security & Audit (Admin เท่านั้น · desktop) ═══════════════
    ระบบตรวจจับภัยคุกคาม (IDS) · Lockdown · Audit log · Checklist C01–C21 ตรวจสด + ยืนยันรายข้อ
