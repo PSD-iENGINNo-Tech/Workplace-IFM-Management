@@ -5688,6 +5688,10 @@ else setTimeout(()=>syncBoot(()=>{buildChrome();render()}),50);
       const k = keyOf(sh.textContent); sec.classList.add('acc'); sec.dataset.k = k; if (k === OPEN) sec.classList.add('acc-open');
       sh.setAttribute('onclick', `accTog('${k}')`); sh.setAttribute('role', 'button'); sh.setAttribute('tabindex', '0'); sh.setAttribute('onkeydown', `if(event.key==='Enter'||event.key===' '){event.preventDefault();accTog('${k}')}`);
       sh.insertAdjacentHTML('beforeend', `<span class="acc-ns">${notice(k, sec)}</span><span class="acc-cv">▸</span>`) });
+    const u = typeof me === 'function' && me(); if (u) { const ft = document.createElement('div'); ft.className = 'acc-user';
+      ft.innerHTML = `<div class="acc-u1"><span class="acc-av">${esc(ini(u.name || u.username))}</span><div class="acc-un"><b>${esc(u.name || u.username)}</b><small>${esc(roleTx(u.role))}${typeof authOnline === 'function' && authOnline() ? ' · ☁' : ''}</small></div></div>
+        <button type="button" class="acc-out" onclick="if(confirm('ออกจากระบบ?'))doLogout()">⎋ ออกจากระบบ</button>
+        <div class="acc-ft"><b>PSD eNGINNo · IFM</b> · Hard + Soft Services · 2026<br><a href="PSD_eNGINNo_3D-iFM_Mobile.html">📱 เปิด IFM Mobile App ›</a></div>`; al.appendChild(ft) }
     return tp.innerHTML;
   };
   const st = document.createElement('style');
@@ -5697,6 +5701,10 @@ else setTimeout(()=>syncBoot(()=>{buildChrome();render()}),50);
   .acc-ns{order:3;flex:1 0 100%;display:flex;gap:4px;flex-wrap:wrap;margin-top:5px;padding-left:20px}.acc-n{font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:999px;color:var(--nc);background:color-mix(in srgb,var(--nc) 14%,transparent);white-space:nowrap;letter-spacing:0}
   .acc-cv{order:2;margin-left:auto;color:var(--text3);transition:transform .2s;flex:0 0 auto}aside.wpf-left>.acc.acc-open>.wpf-sh .acc-cv{transform:rotate(90deg)}aside.wpf-left>.acc.acc-open>.wpf-sh{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--bg2))}
   aside.wpf-left>.acc>.wpf-slist{display:none}aside.wpf-left>.acc.acc-open{flex:0 1 auto!important}aside.wpf-left>.acc.acc-open>.wpf-slist{display:block;flex:0 1 auto;min-height:0;overflow:auto;padding-top:4px}`;
+  st.textContent += `aside.wpf-left>.acc-user{margin-top:auto;flex:0 0 auto;padding:10px 10px 4px;border-top:1px solid var(--border)}.acc-u1{display:flex;gap:10px;align-items:center;margin-bottom:8px}.acc-av{width:34px;height:34px;border-radius:50%;background:#EF4444;color:#fff;font-weight:800;display:grid;place-items:center;flex:0 0 auto}
+  .acc-un{display:flex;flex-direction:column;min-width:0}.acc-un b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.acc-un small{font-size:11px;color:var(--text3)}
+  .acc-out{width:100%;font:inherit;font-size:12.5px;font-weight:600;padding:7px;border-radius:9px;border:1px solid var(--border);background:var(--bg2);color:var(--text);cursor:pointer}.acc-out:hover{border-color:var(--red);color:var(--red)}
+  .acc-ft{font-size:10.5px;color:var(--text3);margin-top:8px;line-height:1.5}.acc-ft b{color:var(--accent)}.acc-ft a{color:var(--accent);font-weight:600;text-decoration:none}`;
   document.head.appendChild(st);
 })();
 </script><script>/* ═══════════ V3.2 · ประเมินผู้รับจ้าง (Vendor Evaluation) — เอกสารทางการ · สรุปคะแนนทันที · รูปผลงาน 3 รูป · ลงนาม 2 ฝ่าย · หลายครั้ง/สัญญา ═══════════
