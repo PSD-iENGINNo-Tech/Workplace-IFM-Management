@@ -8666,7 +8666,13 @@ var qrcode = function() {
     el.hidden = !L.length;
   }
   window.iotAlertBar = alertBar;
-  const _rf = iotRefreshUI; iotRefreshUI = function () { _rf.apply(this, arguments); alertBar() };
+  /* ป้ายค่าบนหมุด 3D: พื้นฟ้า (แยกจากป้ายอาคารสีดำ) · ตัวเลขเขียว = ผ่าน · ส้ม = เตือน · แดง = วิกฤต */
+  const LBC = { ok: '#166534', warn: '#C2410C', crit: '#B91C1C', maint: '#1E40AF', off: '#334155' }, LBG = 'rgba(186,230,253,.97)';
+  function recolor() { if (typeof f3Text !== 'function') return;
+    [IOT.spr || {}, IOT.spr3 || {}].forEach(S => Object.entries(S).forEach(([id, o]) => { const d = dev(id); if (!d || !o || !o.sp) return; const T = IOT_T[d.type] || { ic: '📡' }, lv = iotEval(d).lv, big = o.sp === ((IOT.spr3 || {})[id] || {}).sp, txt = T.ic + ' ' + iotMainTxt(d), key = lv + '|' + txt;
+      if (o._lk === key) return; const m = o.sp.material, old = m.map; m.map = f3Text(txt, big ? 320 : 360, big ? 80 : 84, 'bold 34px Arial', LBC[lv] || '#fff', LBG); m.needsUpdate = true; if (old && old !== m.map) old.dispose(); o._lk = key })) }
+  window.iotRecolor = recolor;
+  const _rf = iotRefreshUI; iotRefreshUI = function () { _rf.apply(this, arguments); [IOT.spr || {}, IOT.spr3 || {}].forEach(S => Object.values(S).forEach(o => { if (o) o._lk = '' })); recolor(); alertBar() };
   /* ── หน้าต่างใส่ค่าทดสอบ ── */
   const preset = (d, lv) => { const T = IOT_T[d.type] || { m: [] }, L = iotLim(d), v = {};
     let base = {}; try { base = iotSimVal(d, Date.now()) } catch (e) { } T.m.forEach(m => { if (base[m[0]] != null) v[m[0]] = base[m[0]] });
@@ -8695,7 +8701,7 @@ var qrcode = function() {
   if (typeof wpfSide === 'function') { const _ws = wpfSide; wpfSide = function () { const h = _ws.apply(this, arguments); if (WPF.side !== 'iot' || !(cap('e') || cap('set'))) return h; const n = Object.keys(MAN).length;
     return h.replace('<div class="wpf-list">', `<div class="wpf-list"><div class="iotT-bar"><button type="button" class="btn btn-sm iotT-go" onclick="iotTestOpen()">🧪 ใส่ค่าทดสอบ IoT${n ? ' (' + n + ')' : ''}</button>${n ? '<button type="button" class="btn btn-ghost btn-sm" onclick="iotTestClear()" title="ล้างค่าทดสอบ">🧹 ล้าง</button>' : ''}</div>`) } }
   if (VIEWS.iot) { const _v = VIEWS.iot; VIEWS.iot = function () { const h = _v.apply(this, arguments); return (cap('e') || cap('set')) ? h.replace(`<div style="display:flex;gap:8px">`, `<div style="display:flex;gap:8px"><button class="btn btn-ghost btn-sm" style="border-color:var(--orange);color:var(--orange)" onclick="iotTestOpen()">🧪 ใส่ค่าทดสอบ</button>`) : h } }
-  const _rd = render; render = function () { const r = _rd.apply(this, arguments); setTimeout(alertBar, 30); return r };
+  const _rd = render; render = function () { const r = _rd.apply(this, arguments); setTimeout(alertBar, 30); [80, 400, 1200].forEach(t => setTimeout(recolor, t)); return r };
   const st = document.createElement('style');
   st.textContent = `#iot-alerts{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:900;display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none;max-width:min(760px,90vw)}#iot-alerts[hidden]{display:none}
   .iot-al{pointer-events:auto;font:inherit;font-size:13px;border:2px solid var(--ac);color:#fff;background:var(--ac);border-radius:999px;padding:7px 16px;cursor:pointer;box-shadow:0 6px 22px color-mix(in srgb,var(--ac) 45%,transparent);animation:iotBlink 1s steps(1,end) infinite;text-align:left}
