@@ -8723,10 +8723,16 @@ var qrcode = function() {
   }
   window.iotAlertBar = alertBar;
   /* ป้ายค่าบนหมุด 3D: พื้นฟ้า (แยกจากป้ายอาคารสีดำ) · ตัวเลขเขียว = ผ่าน · ส้ม = เตือน · แดง = วิกฤต */
-  const LBC = { ok: '#166534', warn: '#C2410C', crit: '#B91C1C', maint: '#1E40AF', off: '#334155' }, LBG = 'rgba(186,230,253,.97)';
+  const LBC = { ok: '#22E06B', warn: '#FF9A2E', crit: '#FF4545', maint: '#60A5FA', off: '#CBD5E1' };
+  /* ตัวเลขลอย ไม่มีกรอบพื้นหลัง · ขอบตัวอักษรเข้มให้อ่านชัดทั้งบนพื้นสว่าง/มืด */
+  function numTex(txt, w, h, col) { const cv = document.createElement('canvas'); cv.width = w * 2; cv.height = h * 2; const c = cv.getContext('2d'); c.scale(2, 2);
+    c.font = '900 44px Arial'; c.textBaseline = 'middle'; c.textAlign = 'center'; c.lineJoin = 'round';
+    let fs = 44; while (c.measureText(txt).width > w - 8 && fs > 22) { fs -= 2; c.font = '900 ' + fs + 'px Arial' }
+    c.lineWidth = 5; c.strokeStyle = 'rgba(15,23,42,.85)'; c.strokeText(txt, w / 2, h / 2); c.fillStyle = col; c.fillText(txt, w / 2, h / 2);
+    const t = new THREE.CanvasTexture(cv); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t }
   function recolor() { if (typeof f3Text !== 'function') return;
     [IOT.spr || {}, IOT.spr3 || {}].forEach(S => Object.entries(S).forEach(([id, o]) => { const d = dev(id); if (!d || !o || !o.sp) return; const T = IOT_T[d.type] || { ic: '📡' }, lv = iotEval(d).lv, big = o.sp === ((IOT.spr3 || {})[id] || {}).sp, txt = T.ic + ' ' + iotMainTxt(d), key = lv + '|' + txt;
-      if (o._lk === key) return; const m = o.sp.material, old = m.map; m.map = f3Text(txt, big ? 320 : 360, big ? 80 : 84, 'bold 34px Arial', LBC[lv] || '#fff', LBG); m.needsUpdate = true; if (old && old !== m.map) old.dispose(); o._lk = key })) }
+      if (o._lk === key) return; const m = o.sp.material, old = m.map; m.map = numTex(txt, big ? 320 : 360, big ? 80 : 84, LBC[lv] || '#fff'); m.transparent = true; m.depthWrite = false; m.needsUpdate = true; if (old && old !== m.map) old.dispose(); o._lk = key })) }
   window.iotRecolor = recolor;
   const _rf = iotRefreshUI; iotRefreshUI = function () { _rf.apply(this, arguments); [IOT.spr || {}, IOT.spr3 || {}].forEach(S => Object.values(S).forEach(o => { if (o) o._lk = '' })); recolor(); alertBar() };
   /* ── หน้าต่างใส่ค่าทดสอบ ── */
