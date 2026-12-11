@@ -5662,6 +5662,43 @@ else setTimeout(()=>syncBoot(()=>{buildChrome();render()}),50);
   @media(max-width:1100px){.pdx-qd{grid-template-columns:1fr 1fr}}`;
   document.head.appendChild(st);
 })();
+</script><script>/* ═══ V3.4.1 · หน้า 3D: คอลัมน์ซ้ายแบบพับได้ (Accordion) — แสดงเฉพาะหัวข้อหลัก + Notice · กดหัวข้อเพื่อเปิดรายการ (เปิดได้ทีละหัวข้อ) ═══ */
+(function () {
+  if (!VIEWS.front) return;
+  const KEY = 'psd_ifm_acc';
+  let OPEN = ''; try { OPEN = JSON.parse(localStorage.getItem(KEY) || '""') || '' } catch (e) { }
+  const done = t => ['Completed', 'Closed', 'Cancelled', 'Rejected'].includes(t.status);
+  const keyOf = t => /SMART BUILDING/i.test(t) ? 'sb' : /RELIABILITY/i.test(t) ? 'rel' : /PREDICTIVE/i.test(t) ? 'pdx' : /HELPDESK/i.test(t) ? 'hd' : /REPORT/i.test(t) ? 'rpt' : t.slice(0, 12);
+  const B = (txt, c, tip) => `<span class="acc-n" style="--nc:${c}"${tip ? ` title="${esc(tip)}"` : ''}>${txt}</span>`;
+  function notice(k, sec) {
+    const sv = [...sec.querySelectorAll('.wpf-sv,.wpf-ss')].map(e => e.textContent.trim()), n = sec.querySelectorAll('.wpf-sys,.wpf-svc').length;
+    if (k === 'sb') { const low = sv.filter(v => /%$/.test(v)).map(parseFloat).filter(v => v < 80).length; return B(n + ' ระบบ', 'var(--accent)') + (low ? B('⚠ ' + low, 'var(--orange)', 'ระบบที่คะแนนต่ำกว่า 80%') : '') }
+    if (k === 'rel') { const T = (D.tickets || []).filter(t => SVC[t.service] && !done(t)), br = T.filter(t => { try { const s = slaOf(t); return s.s === 'breach' && s.open } catch (e) { return false } }).length, low = sv.filter(v => /%$/.test(v)).map(parseFloat).filter(v => v < 80).length;
+      return B('WR ' + T.length, T.length ? 'var(--orange)' : 'var(--green)', 'Work Request ที่ยังไม่ปิด') + (br ? B('SLA ' + br, 'var(--red)', 'เกิน SLA') : '') + (low ? B('⚠ ' + low, 'var(--yellow)', 'Service ที่คะแนนต่ำกว่า 80%') : '') }
+    if (k === 'pdx') { const v = parseInt(sv[sv.length - 1]); return isNaN(v) ? B('—', 'var(--text3)') : B('เสี่ยง ' + v, v ? 'var(--red)' : 'var(--green)', 'อุปกรณ์เสี่ยงชำรุดสูง (PDM-ML)') }
+    if (k === 'hd') { const v = parseInt(sv[0]) || 0, s = (sec.querySelector('.wpf-sn small') || {}).textContent || '', m = s.match(/เกิน SLA (\d+)/); return B('ค้าง ' + v, v ? 'var(--orange)' : 'var(--green)') + (m ? B('SLA ' + m[1], 'var(--red)') : '') }
+    if (k === 'rpt') { const v = parseFloat(sv[0]); return isNaN(v) ? '' : B('SLA ' + v + '%', v >= 90 ? 'var(--green)' : v >= 80 ? 'var(--yellow)' : 'var(--red)') }
+    return '';
+  }
+  window.accTog = function (k) { OPEN = OPEN === k ? '' : k; try { localStorage.setItem(KEY, JSON.stringify(OPEN)) } catch (e) { }
+    document.querySelectorAll('aside.wpf-left > .acc').forEach(s => s.classList.toggle('acc-open', s.dataset.k === OPEN)) };
+  const _f = VIEWS.front; VIEWS.front = function () {
+    const h = _f.apply(this, arguments); const tp = document.createElement('template'); tp.innerHTML = h; const al = tp.content.querySelector('aside.wpf-left'); if (!al) return h;
+    [...al.children].forEach(sec => { const sh = sec.querySelector(':scope > .wpf-sh'); if (!sh) return; const sm = sh.querySelector('small'); if (sm) sm.remove();
+      const k = keyOf(sh.textContent); sec.classList.add('acc'); sec.dataset.k = k; if (k === OPEN) sec.classList.add('acc-open');
+      sh.setAttribute('onclick', `accTog('${k}')`); sh.setAttribute('role', 'button'); sh.setAttribute('tabindex', '0'); sh.setAttribute('onkeydown', `if(event.key==='Enter'||event.key===' '){event.preventDefault();accTog('${k}')}`);
+      sh.insertAdjacentHTML('beforeend', `<span class="acc-ns">${notice(k, sec)}</span><span class="acc-cv">▸</span>`) });
+    return tp.innerHTML;
+  };
+  const st = document.createElement('style');
+  st.textContent = `aside.wpf-left{gap:0;padding:6px 0}aside.wpf-left>.acc{flex:0 0 auto!important;border:0!important;padding:0!important;display:flex;flex-direction:column;min-height:0}
+  aside.wpf-left>.acc>.wpf-sh{cursor:pointer;user-select:none;align-items:center;flex-wrap:wrap;white-space:nowrap;margin:3px 8px;padding:11px 10px;border:1px solid var(--border);border-radius:10px;background:var(--bg2);font-size:12.5px;letter-spacing:.02em;transition:background .15s,border-color .15s}
+  aside.wpf-left>.acc>.wpf-sh:hover{border-color:var(--accent)}aside.wpf-left>.acc>.wpf-sh:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+  .acc-ns{order:3;flex:1 0 100%;display:flex;gap:4px;flex-wrap:wrap;margin-top:5px;padding-left:20px}.acc-n{font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:999px;color:var(--nc);background:color-mix(in srgb,var(--nc) 14%,transparent);white-space:nowrap;letter-spacing:0}
+  .acc-cv{order:2;margin-left:auto;color:var(--text3);transition:transform .2s;flex:0 0 auto}aside.wpf-left>.acc.acc-open>.wpf-sh .acc-cv{transform:rotate(90deg)}aside.wpf-left>.acc.acc-open>.wpf-sh{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--bg2))}
+  aside.wpf-left>.acc>.wpf-slist{display:none}aside.wpf-left>.acc.acc-open{flex:0 1 auto!important}aside.wpf-left>.acc.acc-open>.wpf-slist{display:block;flex:0 1 auto;min-height:0;overflow:auto;padding-top:4px}`;
+  document.head.appendChild(st);
+})();
 </script><script>/* ═══════════ V3.2 · ประเมินผู้รับจ้าง (Vendor Evaluation) — เอกสารทางการ · สรุปคะแนนทันที · รูปผลงาน 3 รูป · ลงนาม 2 ฝ่าย · หลายครั้ง/สัญญา ═══════════
    แบบ A = Value Analysis (MA Sub-contract Service & Product) — 7 หมวด น้ำหนักรวม 100% · Full score 10,000
    แบบ B = Subcontractor Evaluation Form — 10 ข้อ น้ำหนักรวม 100% · คะแนน 1–4
