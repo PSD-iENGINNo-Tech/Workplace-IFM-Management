@@ -5666,6 +5666,8 @@ else setTimeout(()=>syncBoot(()=>{buildChrome();render()}),50);
 (function () {
   if (!VIEWS.front) return;
   const KEY = 'psd_ifm_acc', HK = 'psd_ifm_panels';
+  const AHK = 'psd_ifm_autohide', SPD = { fast: ['Fast', 1500, 180], normal: ['Normal', 3000, 350], slow: ['Slow', 6000, 650] };
+  const AH = () => { try { const v = JSON.parse(localStorage.getItem(AHK) || '"off"'); return SPD[v] ? v : 'off' } catch (e) { return 'off' } };
   let HID = { l: false, r: false }; try { HID = Object.assign(HID, JSON.parse(localStorage.getItem(HK) || '{}')) } catch (e) { }
   let OPEN = ''; try { OPEN = JSON.parse(localStorage.getItem(KEY) || '""') || '' } catch (e) { }
   const done = t => ['Completed', 'Closed', 'Cancelled', 'Rejected'].includes(t.status);
@@ -5693,7 +5695,9 @@ else setTimeout(()=>syncBoot(()=>{buildChrome();render()}),50);
       ft.innerHTML = `<div class="acc-u1"><span class="acc-av">${esc(ini(u.name || u.username))}</span><div class="acc-un"><b>${esc(u.name || u.username)}</b><small>${esc(roleTx(u.role))}${typeof authOnline === 'function' && authOnline() ? ' · ☁' : ''}</small></div></div>
         <div class="acc-btns">${u.role === 'admin' ? `<button type="button" class="acc-out acc-set ${WPF.mod === 'settings' ? 'on' : ''}" onclick="accSettings()" title="ตั้งค่าระบบ (เฉพาะ Admin)">⚙ ตั้งค่า</button>` : ''}<button type="button" class="acc-out" onclick="if(confirm('ออกจากระบบ?'))doLogout()">⎋ ออกจากระบบ</button></div>
         <div class="acc-ft"><b>PSD eNGINNo · IFM</b> · Hard + Soft Services · 2026<br><a href="PSD_eNGINNo_3D-iFM_Mobile.html">📱 เปิด IFM Mobile App ›</a></div>`; al.appendChild(ft) }
-    const bd = tp.content.querySelector('.wpf-body.wpf3'); if (bd) { if (HID.l) bd.classList.add('hl'); if (HID.r) bd.classList.add('hr');
+    const bd = tp.content.querySelector('.wpf-body.wpf3'); const ah = AH();
+    if (bd && ah !== 'off') { bd.classList.add('ahd'); if (SHOWN.l) bd.classList.add('shl'); if (SHOWN.r) bd.classList.add('shr'); bd.style.setProperty('--ahs', SPD[ah][2] + 'ms'); bd.insertAdjacentHTML('beforeend', '<div class="ah-edge ah-l" data-p="l" title="เลื่อนเมาส์มาที่ขอบเพื่อเปิดเมนู"><span>›</span></div><div class="ah-edge ah-r" data-p="r" title="เลื่อนเมาส์มาที่ขอบเพื่อเปิดแผง"><span>‹</span></div>'); setTimeout(ahBind, 0) }
+    else if (bd) { if (HID.l) bd.classList.add('hl'); if (HID.r) bd.classList.add('hr');
       bd.insertAdjacentHTML('beforeend', `<button type="button" class="acc-hd acc-hdl" onclick="accHide('l')" aria-label="ซ่อน/แสดงเมนูซ้าย" title="ซ่อน / แสดงเมนูซ้าย">${HID.l ? '›' : '‹'}</button><button type="button" class="acc-hd acc-hdr" onclick="accHide('r')" aria-label="ซ่อน/แสดงแผงขวา" title="ซ่อน / แสดงแผงขวา">${HID.r ? '‹' : '›'}</button>`) }
     return tp.innerHTML;
   };
@@ -5701,6 +5705,24 @@ else setTimeout(()=>syncBoot(()=>{buildChrome();render()}),50);
     const bd = document.querySelector('.wpf-body.wpf3'); if (!bd) return; bd.classList.toggle('h' + k, HID[k]);
     const a = bd.querySelector('.acc-hdl'), b = bd.querySelector('.acc-hdr'); if (a) a.textContent = HID.l ? '›' : '‹'; if (b) b.textContent = HID.r ? '‹' : '›';
     [0, 60, 200, 400].forEach(t => setTimeout(() => window.dispatchEvent(new Event('resize')), t)) };
+  /* ── ซ่อนอัตโนมัติ: แผงวิ่งเข้าเองเมื่อไม่ใช้ · เลื่อนเมาส์ไปขอบจอ = วิ่งออกมา ── */
+  const TM = {}, SHOWN = { l: false, r: false }; let FIRST = true;
+  const cbd = () => document.querySelector('.wpf-body.wpf3.ahd');
+  const ahShow = (bd, k) => { clearTimeout(TM[k]); SHOWN[k] = true; const b = cbd(); if (b) b.classList.add('sh' + k) };
+  const ahHide = (bd, k, d) => { clearTimeout(TM[k]); TM[k] = setTimeout(() => { const b = cbd(); if (!b) return; const a = b.querySelector(k === 'l' ? 'aside.wpf-left' : 'aside.wpf-side'); if (a && (a.matches(':hover') || a.contains(document.activeElement))) return ahHide(b, k); SHOWN[k] = false; b.classList.remove('sh' + k) }, d == null ? SPD[AH()][1] : d) };
+  function ahBind() {
+    const bd = document.querySelector('.wpf-body.wpf3.ahd'); if (!bd || bd._ah) return; bd._ah = 1; [50, 300, 900].forEach(t => setTimeout(() => window.dispatchEvent(new Event('resize')), t)); const ah = AH(); if (ah === 'off') return;
+    [['l', 'aside.wpf-left'], ['r', 'aside.wpf-side']].forEach(([k, sel]) => { const a = bd.querySelector(sel), e = bd.querySelector('.ah-' + k); if (!a || !e) return;
+      e.addEventListener('mouseenter', () => ahShow(bd, k)); e.addEventListener('click', () => ahShow(bd, k));
+      a.addEventListener('mouseenter', () => ahShow(bd, k)); a.addEventListener('mouseleave', () => ahHide(bd, k));
+      a.addEventListener('focusin', () => ahShow(bd, k)); a.addEventListener('focusout', () => ahHide(bd, k));
+      if (FIRST) { ahShow(bd, k); ahHide(bd, k, SPD[ah][1] + 800) } });
+    FIRST = false;
+  }
+  window.ahSet = function (v) { [300, 900].forEach(t => setTimeout(() => window.dispatchEvent(new Event('resize')), t)); try { localStorage.setItem(AHK, JSON.stringify(v)) } catch (e) { } FIRST = true; toast(v === 'off' ? 'ปิดการซ่อนแผงอัตโนมัติ' : 'ซ่อนแผงอัตโนมัติ · ' + SPD[v][0]); render() };
+  if (VIEWS.settings) { const _st = VIEWS.settings; VIEWS.settings = function () { const h = _st.apply(this, arguments), v = AH();
+    return h + `<div class="card" style="margin-top:14px"><div class="card-t">🖥 หน้า 3D-iFM — ซ่อนแผงซ้าย / ขวาอัตโนมัติ<small>ตั้งค่าเฉพาะเครื่องนี้ · แผงวิ่งเข้าเองเมื่อไม่ใช้ · เลื่อนเมาส์ไปที่ขอบจอซ้าย/ขวาเพื่อให้วิ่งออกมา</small></div>
+      <div class="ah-opts">${[['off', 'ปิด', 'แผงแสดงตลอด · ซ่อนเองด้วยปุ่ม ‹ ›'], ['fast', 'Fast', 'ซ่อนใน 1.5 วินาที · เลื่อนเร็ว'], ['normal', 'Normal', 'ซ่อนใน 3 วินาที'], ['slow', 'Slow', 'ซ่อนใน 6 วินาที · เลื่อนช้า']].map(([k, n, d]) => `<button type="button" class="ah-o ${v === k ? 'on' : ''}" onclick="ahSet('${k}')"><b>${n}</b><small>${d}</small></button>`).join('')}</div></div>` } }
   window.accSettings = function () { if (WPF.mod === 'settings') { wpfModClose(); return } WPF.mod = 'settings'; render() };
   if (typeof wpfMod === 'function') { const _m = wpfMod; wpfMod = function () { if (WPF.mod !== 'settings') return _m.apply(this, arguments); const u = me(); if (!u || u.role !== 'admin') { WPF.mod = null; return _m.apply(this, arguments) }
     let h = ''; try { h = VIEWS.settings() } catch (e) { h = `<div class="au-err">❌ ${esc(e.message)}</div>` }
@@ -5722,7 +5744,15 @@ else setTimeout(()=>syncBoot(()=>{buildChrome();render()}),50);
   .acc-hd:hover{background:var(--accent);color:#fff;border-color:var(--accent)}.acc-hdl{left:290px;border-radius:0 8px 8px 0;border-left:0}.acc-hdr{right:340px;border-radius:8px 0 0 8px;border-right:0}
   .wpf-body.wpf3.hl .acc-hdl{left:0}.wpf-body.wpf3.hr .acc-hdr{right:0}
   @media(max-width:1300px){.wpf-body.wpf3.hl{grid-template-columns:0 minmax(0,1fr) 300px}.wpf-body.wpf3.hr{grid-template-columns:260px minmax(0,1fr) 0}.acc-hdl{left:260px}.acc-hdr{right:300px}}
-  @media(max-width:1100px){.acc-hd{display:none}}`;
+  @media(max-width:1100px){.acc-hd{display:none}}
+  .wpf-body.wpf3.ahd{grid-template-columns:0 minmax(0,1fr) 0!important;overflow:hidden}.wpf-body.wpf3.ahd .acc-hd{display:none}.wpf-body.wpf3.ahd>section.wpf-main{grid-column:2;grid-row:1}
+  .wpf-body.wpf3.ahd>aside.wpf-left,.wpf-body.wpf3.ahd>aside.wpf-side{position:absolute;top:0;bottom:0;z-index:30;visibility:visible;transition:transform var(--ahs,350ms) ease;box-shadow:0 0 28px rgba(0,0,0,.25)}
+  .wpf-body.wpf3.ahd>aside.wpf-left{left:0;width:290px;transform:translateX(-102%);border-right:1px solid var(--border)}.wpf-body.wpf3.ahd>aside.wpf-side{right:0;width:340px;transform:translateX(102%);border-left:1px solid var(--border)}
+  .wpf-body.wpf3.ahd.shl>aside.wpf-left,.wpf-body.wpf3.ahd.shr>aside.wpf-side{transform:none}
+  .ah-edge{position:absolute;top:0;bottom:0;width:14px;z-index:25;display:flex;align-items:center;cursor:pointer}.ah-l{left:0;justify-content:flex-start}.ah-r{right:0;justify-content:flex-end}
+  .ah-edge span{width:12px;height:56px;display:grid;place-items:center;background:var(--accent);color:#fff;font-weight:800;font-size:12px;opacity:.55;transition:opacity .2s}.ah-l span{border-radius:0 8px 8px 0}.ah-r span{border-radius:8px 0 0 8px}.ah-edge:hover span{opacity:1}
+  .ah-opts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.ah-o{font:inherit;text-align:left;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--bg);color:var(--text);cursor:pointer;display:flex;flex-direction:column;gap:2px}.ah-o small{font-size:11.5px;color:var(--text3)}.ah-o.on{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 35%,transparent)}
+  @media (prefers-reduced-motion:reduce){.wpf-body.wpf3.ahd>aside{transition:none}}`;
   document.head.appendChild(st);
 })();
 </script><script>/* ═══════════ V3.2 · ประเมินผู้รับจ้าง (Vendor Evaluation) — เอกสารทางการ · สรุปคะแนนทันที · รูปผลงาน 3 รูป · ลงนาม 2 ฝ่าย · หลายครั้ง/สัญญา ═══════════
