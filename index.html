@@ -2512,7 +2512,7 @@ BCS.html=function(kind){BCS.kind=kind;const m=kind==='mob';
   <div class="bcs-layout">
     <div class="bcs-bwrap" id="bcs-bwrap">
       <div class="bcs-bhead"><span class="bcs-cap">🏢 ${bT('อาคาร — แตะชั้นเพื่อดูผัง','Building — tap a floor')}</span>
-        <span class="bcs-modes"><span class="bcs-dots"><i style="color:#22C55E">●</i>${bT('ปกติ','OK')} <i style="color:#3B82F6">●</i>WR <i style="color:#06B6D4">●</i>HARD <i style="color:#A855F7">●</i>PPM <i style="color:#EC4899">●</i>SOFT <i style="color:#EF4444">●</i>${bT('วิกฤต','Crit')}</span>
+        <span class="bcs-modes"><span class="bcs-dots"><i style="color:#22C55E">●</i>${bT('ปกติ','OK')} <i style="color:#F97316">●</i>WR <i style="color:#06B6D4">●</i>HARD <i style="color:#A855F7">●</i>PPM <i style="color:#EC4899">●</i>SOFT <i style="color:#EF4444">●</i>${bT('วิกฤต','Crit')}</span>
         ${['3d','3d2','3d3','2d'].map((k,i)=>`<button class="bcs-mb" id="bcs-bm-${k}" onclick="bcsSetBMode('${k}')">${['3D-1','3D-2','3D-3','2D'][i]}</button>`).join('')}</span></div>
       <div class="bcs-3d bcs-b3" id="bcs-b3" hidden>
         <div class="bcs-ctl"><button onclick="b3Pan(3)" title="${bT('ชั้นบน','Up')}">▲</button><button onclick="b3Pan(-3)" title="${bT('ชั้นล่าง','Down')}">▼</button><button onclick="b3Zoom(.8)">＋</button><button onclick="b3Zoom(1.25)">－</button><button onclick="b3Reset()" title="Reset">⟳</button></div>
@@ -2550,7 +2550,7 @@ function bcsKpis(){const el=document.getElementById('bcs-kpis');if(!el)return;co
   const items=Object.values(st).flatMap(o=>o.items),bad=items.filter(x=>x.rs.bad).length,crit=items.filter(x=>x.rs.crit).length;
   const ok=items.length?Math.round((items.length-bad)/items.length*100):100,cf=fl.filter(f=>st[f.id]&&st[f.id].crit).length,wf=fl.filter(f=>st[f.id]&&st[f.id].bad&&!st[f.id].crit).length;
   const k=(l,v,s,c)=>`<div class="bcs-kpi" style="--kc:${c}"><span>${l}</span><b>${v}</b><small>${s}</small></div>`;
-  el.innerHTML=k(bT('พื้นที่ปกติ','Areas normal'),ok+'%',(items.length-bad)+'/'+items.length+bT(' พื้นที่',' areas'),ok>=90?'#22C55E':ok>=70?'#EAB308':'#EF4444')+k(bT('ชั้นวิกฤต','Critical floors'),cf,crit+bT(' พื้นที่วิกฤต',' critical areas'),'#EF4444')+k(bT('ชั้นที่มีกิจกรรม','Floors w/ activity'),wf,bT('จาก ','of ')+fl.length+bT(' ชั้น',' floors'),'#F97316')+k('Open WR',D.tickets.filter(bcsOpenWR).length,'SLA '+slaPct()+'%','#3B82F6')}
+  el.innerHTML=k(bT('พื้นที่ปกติ','Areas normal'),ok+'%',(items.length-bad)+'/'+items.length+bT(' พื้นที่',' areas'),ok>=90?'#22C55E':ok>=70?'#EAB308':'#EF4444')+k(bT('ชั้นวิกฤต','Critical floors'),cf,crit+bT(' พื้นที่วิกฤต',' critical areas'),'#EF4444')+k(bT('ชั้นที่มีกิจกรรม','Floors w/ activity'),wf,bT('จาก ','of ')+fl.length+bT(' ชั้น',' floors'),'#F97316')+k('Open WR',D.tickets.filter(bcsOpenWR).length,'SLA '+slaPct()+'%','#F97316')}
 function bcsColor(o){return!o?'#16A34A':o.crit?'#DC2626':o.bad?'#F97316':'#16A34A'}
 function bcsChips(){const el=document.getElementById('bcs-chips');if(!el)return;const st=BCS.st;
   el.innerHTML=bcsFloors().map(f=>{const o=st[f.id];const nb=o?o.items.filter(x=>x.rs.bad).length:0;
@@ -3263,8 +3263,8 @@ function wpPlanTex(url,cb){if(WPV.tex[url]){if(WPV.tex[url].t)cb(WPV.tex[url].t)
       const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;WPV.tex[url].t=t;WPV.tex[url].q.forEach(f=>f(t));WPV.tex[url].q=[]}catch(e){console.warn('plan tex',e)}};
   img.onerror=()=>{WPV.tex[url].q=[]};img.src=url}
 /* activity colours (4-Ring): WR ฟ้า · HARD เขียวน้ำทะเล · PPM ม่วง · SOFT ชมพู · วิกฤต = แดงเสมอ */
-const WP_ACT=[['r1','WR','#3B82F6','🛠'],['r2','HARD','#06B6D4','⚙'],['r3','PPM','#A855F7','🗓'],['r4','SOFT','#EC4899','🧹']];
-try{BR_COL[0]='#3B82F6'}catch(e){}
+const WP_ACT=[['r1','WR','#F97316','🛠'],['r2','HARD','#06B6D4','⚙'],['r3','PPM','#A855F7','🗓'],['r4','SOFT','#EC4899','🧹']];
+try{BR_COL[0]='#F97316'}catch(e){}
 function wpAct(rs){const x=WP_ACT.find(q=>rs[q[0]]&&rs[q[0]].bad);return x?{k:x[0],n:x[1],c:x[2],ic:x[3]}:null}
 function wpActTxt(rs){return WP_ACT.filter(q=>rs[q[0]]&&rs[q[0]].bad).map(q=>q[3]+' '+q[1]+' '+(rs[q[0]].k||1)).join(' · ')}
 function wpRGBA(h,a){const n=parseInt(String(h).slice(1),16);return'rgba('+(n>>16&255)+','+(n>>8&255)+','+(n&255)+','+a+')'}
@@ -3341,7 +3341,7 @@ function wpMiniMount(id){const host=B3.el;if(!host)return;let m=host.querySelect
   if(!m){m=document.createElement('div');m.className='wp-mini';host.appendChild(m)}
   const b=D.bldg.blocks.find(x=>x.id===id),S=wpBlkStatus(id),st=WPV.stat||{};
   m.innerHTML=`<div class="wp-mini-h"><b>🏢 ${esc(id)}</b><small>${b&&b.type==='carpark'?_t('อาคารจอดรถ','Car park'):_t('อาคารสำนักงาน','Office')} · ${S.n} ${_t('ชั้น','floors')}</small><button onclick="wpBlkSet(null)" title="${_t('กลับไปดูทั้งแคมปัส','Back to campus')}">🏙 ${_t('ทั้งหมด','All')}</button></div><div class="wp-mini-c" id="wp-mini-c"></div>
-  <div class="wp-mini-l"><i style="color:#22C55E">●</i>OK <i style="color:#3B82F6">●</i>WR <i style="color:#06B6D4">●</i>HARD <i style="color:#A855F7">●</i>PPM <i style="color:#EC4899">●</i>SOFT <i style="color:#EF4444">●</i>Crit · ${b&&b.type==='carpark'?'🚗 '+(st.cars||0)+_t(' คัน',' cars'):'👥 '+(st.ppl||0)+_t(' คน',' people')} <span class="wp-demo">DEMO</span></div>`;
+  <div class="wp-mini-l"><i style="color:#22C55E">●</i>OK <i style="color:#F97316">●</i>WR <i style="color:#06B6D4">●</i>HARD <i style="color:#A855F7">●</i>PPM <i style="color:#EC4899">●</i>SOFT <i style="color:#EF4444">●</i>Crit · ${b&&b.type==='carpark'?'🚗 '+(st.cars||0)+_t(' คัน',' cars'):'👥 '+(st.ppl||0)+_t(' คน',' people')} <span class="wp-demo">DEMO</span></div>`;
   const c=m.querySelector('#wp-mini-c');if(!c)return;
   if(!WPV.m3){try{const r=new THREE.WebGLRenderer({antialias:true,alpha:true});r.outputEncoding=THREE.sRGBEncoding;r.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
     const sc=new THREE.Scene();sc.add(new THREE.HemisphereLight(0xffffff,0x6b7a90,1));const dl=new THREE.DirectionalLight(0xffffff,.7);dl.position.set(20,40,15);sc.add(dl);
@@ -3378,7 +3378,7 @@ function wpFlCard(){const host=B3.el;if(!host)return;let c=host.querySelector('.
   if(IS_MOB||CUR!=='front'||!fid||!bcsFloorById(fid)){if(c)c.remove();return}
   if(!c){c=document.createElement('div');c.className='wp-flcard';host.appendChild(c)}
   const f=bcsFloorById(fid),o=(BCS.st||{})[fid]||{n:0,items:[]},LB={r1:'WR',r2:'HARD',r3:'PPM',r4:'SOFT'},bad=o.items.filter(x=>x.rs.bad);
-  const AC={r1:'#3B82F6',r2:'#06B6D4',r3:'#A855F7',r4:'#EC4899'},ring=k=>`<span class="wp-ring ${o[k]?'bad':''}" ${o[k]?`style="background:${AC[k]};border-color:${AC[k]};color:#fff"`:''}>${LB[k]} ${o[k]?o[k]:'OK'}</span>`;
+  const AC={r1:'#F97316',r2:'#06B6D4',r3:'#A855F7',r4:'#EC4899'},ring=k=>`<span class="wp-ring ${o[k]?'bad':''}" ${o[k]?`style="background:${AC[k]};border-color:${AC[k]};color:#fff"`:''}>${LB[k]} ${o[k]?o[k]:'OK'}</span>`;
   c.innerHTML=`<div class="wp-flc-h"><b>${esc(f.name)}</b><span class="wp-flc-st" style="background:${bcsColor(o)};color:#fff">${o.crit?'⚠ '+_t('วิกฤต','Critical'):o.bad?wpActLbl(o):_t('ปกติ','Normal')}</span><button onclick="bcsHidePanel()" title="${_t('ปิด','Close')}">✕</button></div>
   <div class="wp-flc-r">${['r1','r2','r3','r4'].map(ring).join('')}<small>${o.n} ${_t('พื้นที่','areas')}</small></div>
   <div class="wp-flc-l">${bad.length?bad.slice(0,6).map(x=>`<div><b style="color:${x.rs.crit?'#EF4444':(wpAct(x.rs)||{c:'#EAB308'}).c}">●</b> ${esc(x.a.name)} <small>${['r1','r2','r3','r4'].filter(k=>x.rs[k].bad).map(k=>LB[k]+(x.rs[k].n?' · '+esc(String(x.rs[k].n).slice(0,40)):'')).join(' / ')}</small></div>`).join('')+(bad.length>6?`<small>+${bad.length-6} ${_t('พื้นที่','more')}</small>`:''):`<div>✅ ${_t('ทุกพื้นที่ในชั้นนี้ปกติ','All areas normal')}</div>`}</div>
@@ -3411,7 +3411,7 @@ function wpBlockSolid(b,fl,st,g){const car=b.type==='carpark',FW=car?17:12.5,FH=
   wpMiniMount(b.id);wpFlCard();return true}
 /* severity: เตือน = เหลือง · วิกฤต = แดง (ส้มใช้เป็นสีเลือก/แบรนด์เท่านั้น) */
 /* เตือน = สีตามกิจกรรม (WR ฟ้า · HARD เขียวน้ำทะเล · PPM ม่วง · SOFT ชมพู) · วิกฤต = แดง */
-const WP_AK=['r1','r2','r3','r4'],WP_AC={r1:'#3B82F6',r2:'#06B6D4',r3:'#A855F7',r4:'#EC4899'},WP_AN={r1:'🛠 WR',r2:'⚙ HARD',r3:'🗓 PPM',r4:'🧹 SOFT'};
+const WP_AK=['r1','r2','r3','r4'],WP_AC={r1:'#F97316',r2:'#06B6D4',r3:'#A855F7',r4:'#EC4899'},WP_AN={r1:'🛠 WR',r2:'⚙ HARD',r3:'🗓 PPM',r4:'🧹 SOFT'};
 function wpActOf(c){return c?WP_AK.find(k=>+c[k]>0)||null:null}
 function wpActCol(c){const k=wpActOf(c);return k?WP_AC[k]:'#EAB308'}
 function wpActLbl(c){const L=WP_AK.filter(k=>+(c||{})[k]>0);return L.length?L.map(k=>WP_AN[k]).join(' · '):_t('เตือน','Warning')}
@@ -3733,7 +3733,7 @@ function wpFocusGrp(){if(!WPV.grp||WPV.blk||!B3.group)return;const G=WP_GROUPS.f
 wpMiniMount=function(id){const host=B3.el;if(!host)return;let m=host.querySelector('.wp-mini');if(!m){m=document.createElement('div');m.className='wp-mini';host.appendChild(m)}
   const G=wpGrpOf(id)||{id:'',name:id,ic:'🏢',blocks:[id]},b=D.bldg.blocks.find(x=>x.id===id),S=wpBlkStatus(id),st=WPV.stat||{},multi=G.blocks.length>1;
   m.innerHTML=`<div class="wp-mini-h"><b>${G.ic} ${multi?esc(id):esc(G.name)}</b><small>${multi?esc(G.name)+' · ':''}${S.n} ${_t('ชั้น','floors')}</small>${multi?`<button onclick="wpGrpSet('${G.id}')" title="${_t('กลับไป ','Back to ')}${esc(G.name)}">↩</button>`:''}<button onclick="wpBlkSet(null)" title="${_t('ทั้งแคมปัส','Whole campus')}">🏙</button></div><div class="wp-mini-c" id="wp-mini-c"></div>
-  <div class="wp-mini-l"><i style="color:#22C55E">●</i>OK <i style="color:#3B82F6">●</i>WR <i style="color:#06B6D4">●</i>HARD <i style="color:#A855F7">●</i>PPM <i style="color:#EC4899">●</i>SOFT <i style="color:#EF4444">●</i>Crit · ${b&&b.type==='carpark'?'🚗 '+(st.cars||0)+_t(' คัน',' cars'):'👥 '+(st.ppl||0)+_t(' คน',' people')} <span class="wp-demo">DEMO</span></div>`;
+  <div class="wp-mini-l"><i style="color:#22C55E">●</i>OK <i style="color:#F97316">●</i>WR <i style="color:#06B6D4">●</i>HARD <i style="color:#A855F7">●</i>PPM <i style="color:#EC4899">●</i>SOFT <i style="color:#EF4444">●</i>Crit · ${b&&b.type==='carpark'?'🚗 '+(st.cars||0)+_t(' คัน',' cars'):'👥 '+(st.ppl||0)+_t(' คน',' people')} <span class="wp-demo">DEMO</span></div>`;
   const c=m.querySelector('#wp-mini-c');if(!c)return;
   if(!WPV.m3){try{const r=new THREE.WebGLRenderer({antialias:true,alpha:true});r.outputEncoding=THREE.sRGBEncoding;r.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
     const sc=new THREE.Scene();sc.add(new THREE.HemisphereLight(0xffffff,0x6b7a90,1));const dl=new THREE.DirectionalLight(0xffffff,.7);dl.position.set(20,40,15);sc.add(dl);
@@ -4173,7 +4173,7 @@ bcsKpis=function(){const el=document.getElementById('bcs-kpis');if(!el)return;co
    k(_t('พื้นที่ปกติ','Areas normal')+tag,S.ok+'%',(S.n-S.bad)+'/'+S.n+_t(' พื้นที่',' areas'),S.ok>=90?'#22C55E':S.ok>=70?'#EAB308':'#EF4444',br(x=>x.ok+'%',x=>x.col))+
    k(_t('พื้นที่วิกฤต','Critical areas'),S.crit,_t('ใน ','in ')+S.cf+_t(' ชั้น',' floors')+' · '+_t('แจ้งเตือนรวม ','alerts ')+S.bad,'#EF4444',br(x=>x.crit||0,()=>'#EF4444'))+
    k(_t('พื้นที่มีกิจกรรม (เตือน)','Areas with activity'),S.warn,_t('ชั้นที่มีเรื่อง ','floors affected ')+S.af+'/'+S.fl,'#A855F7',br(x=>x.warn||0,x=>wpActCol(x.cnt)))+
-   k('Open WR',S.wr,S.br?`<span style="color:#EF4444;font-weight:800">⚠ ${S.br} ${_t('เกิน SLA','SLA breach')}</span>`:_t('ไม่มีงานเกิน SLA','no SLA breach'),'#3B82F6',br(x=>x.wr||0,()=>'#3B82F6'))};
+   k('Open WR',S.wr,S.br?`<span style="color:#EF4444;font-weight:800">⚠ ${S.br} ${_t('เกิน SLA','SLA breach')}</span>`:_t('ไม่มีงานเกิน SLA','no SLA breach'),'#F97316',br(x=>x.wr||0,()=>'#F97316'))};
 
 {const _sl=bcsSelect;bcsSelect=function(){const r=_sl.apply(this,arguments);try{bcsKpis()}catch(e){}return r}}
 
@@ -8521,20 +8521,50 @@ var qrcode = function() {
   }
   function walker(m, cx, cz, rx, rz, sp) { const w = { m, cx, cz, rx, rz, sp, tx: m.position.x, tz: m.position.z, ph: Math.random() * 6 }; pick(w); return w }
   function pick(w) { w.tx = w.cx + (Math.random() * 2 - 1) * w.rx; w.tz = w.cz + (Math.random() * 2 - 1) * w.rz; w.wait = Math.random() < .3 ? 40 + Math.random() * 80 : 0 }
-  /* ── แคมปัส: ทีมเดินนอกอาคาร ── */
+  /* ── แคมปัส: ทีมเดินนอกอาคาร — เดินตามทางจริง ไม่ทะลุอาคาร ──
+     คนสวน = เดินเลียบแนวต้นไม้รอบโครงการ (หยุดตัดแต่งเป็นระยะ) · รปภ. = ตรวจรอบลานโครงการ (สวนทางกัน)
+     แม่บ้าน = ทำความสะอาดทีละอาคารตามลำดับ (เดินไปหน้าประตู → ถูพื้น → อาคารถัดไป) · ช่าง = ไปอาคารที่มีงานแจ้งซ่อมค้าง */
   function decorateCampus() {
     const g = B3.group, bl = D.bldg && D.bldg.blocks; if (!g || !bl) return; seed('campus');
-    const x0 = Math.min(...bl.map(b => b.x - b.w / 2)) - 1.5, x1 = Math.max(...bl.map(b => b.x + b.w / 2)) + 1.5, z0 = Math.min(...bl.map(b => b.z - b.d / 2)) - 1.5, z1 = Math.max(...bl.map(b => b.z + b.d / 2)) + 1.5, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
-    const S = k => (D.staff || []).filter(s => s.service === k);
-    const L = [['sec', 0], ['sec', 1], ['gdn', 0], ['gdn', 1], ['eng', 0], ['hk', 0]];
-    L.forEach(([k, j]) => { const R = ROLE[k], n = (S(k)[j] || {}).name || '', m = person(k, 1.25, R[0] + ' ' + R[1] + (n ? ' · ' + String(n).split(' ')[0] : ''));
-      const px = k === 'sec' ? (j ? x1 : x0) : cx + (rnd() - .5) * (x1 - x0) * .8, pz = k === 'sec' ? cz : cz + (rnd() - .5) * (z1 - z0) * .8; m.position.set(px, 0, pz); g.add(m);
-      const w = walker(m, k === 'sec' ? cx : px, k === 'sec' ? cz : pz, k === 'sec' ? (x1 - x0) / 2 : 3, k === 'sec' ? (z1 - z0) / 2 : 3, k === 'sec' ? 1.6 : 1.1); if (k === 'sec') w.edge = 1; FX.walk.push(w); FX.team.push({ k, n, f: 'campus' }) });
+    const bx0 = Math.min(...bl.map(b => b.x - b.w / 2)), bx1 = Math.max(...bl.map(b => b.x + b.w / 2)), bz0 = Math.min(...bl.map(b => b.z - b.d / 2)), bz1 = Math.max(...bl.map(b => b.z + b.d / 2)), cx = (bx0 + bx1) / 2, cz = (bz0 + bz1) / 2, hx = (bx1 - bx0) / 2, hz = (bz1 - bz0) / 2;
+    const inB = (x, z, m = .55) => bl.some(b => Math.abs(x - b.x) < b.w / 2 + m && Math.abs(z - b.z) < b.d / 2 + m);
+    const los = (a, b) => { const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / .25); for (let k = 1; k < n; k++) { const t = k / n; if (inB(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)) return false } return true };
+    /* A* บนกริด 0.5 หน่วย ภายในลานโครงการ */
+    const CS = .5, X0 = cx - hx - 4.2, Z0 = cz - hz - 4.2, NX = Math.ceil((hx * 2 + 8.4) / CS), NZ = Math.ceil((hz * 2 + 8.4) / CS), blk = new Uint8Array(NX * NZ);
+    for (let i = 0; i < NX; i++) for (let k = 0; k < NZ; k++) blk[k * NX + i] = inB(X0 + (i + .5) * CS, Z0 + (k + .5) * CS) ? 1 : 0;
+    const cell = p => [Math.max(0, Math.min(NX - 1, Math.floor((p[0] - X0) / CS))), Math.max(0, Math.min(NZ - 1, Math.floor((p[1] - Z0) / CS)))];
+    function route(a, b) {
+      if (los(a, b)) return [b]; const [si, sk] = cell(a), [ei, ek] = cell(b), S = sk * NX + si, E = ek * NX + ei, prev = new Int32Array(NX * NZ).fill(-1), q = [S]; prev[S] = S;
+      for (let h = 0; h < q.length; h++) { const c = q[h]; if (c === E) break; const ci = c % NX, ck = (c / NX) | 0;
+        for (const [di, dk] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const ni = ci + di, nk = ck + dk; if (ni < 0 || nk < 0 || ni >= NX || nk >= NZ) continue; const n = nk * NX + ni; if (prev[n] >= 0 || (blk[n] && n !== E)) continue; if (di && dk && (blk[ck * NX + ni] || blk[nk * NX + ci])) continue; prev[n] = c; q.push(n) } }
+      if (prev[E] < 0) return [b]; const P = []; for (let c = E; c !== S; c = prev[c]) P.push([X0 + (c % NX + .5) * CS, Z0 + (((c / NX) | 0) + .5) * CS]); P.reverse(); P.push(b);
+      const O = []; let cur = a, k = 0; while (k < P.length) { let far = k; for (let j = P.length - 1; j > k; j--) if (los(cur, P[j])) { far = j; break } O.push(P[far]); cur = P[far]; k = far + 1 } return O;
+    }
+    const ring = (r, rev) => { const R = [[cx - hx - r, cz - hz - r], [cx + hx + r, cz - hz - r], [cx + hx + r, cz + hz + r], [cx - hx - r, cz + hz + r]]; return rev ? R.reverse() : R };
+    const door = b => { const c = [[b.x, b.z + b.d / 2 + .75], [b.x, b.z - b.d / 2 - .75], [b.x + b.w / 2 + .75, b.z], [b.x - b.w / 2 - .75, b.z]]; return c.find(p => !inB(p[0], p[1], .3)) || c[0] };
+    const flBlk = fid => ((SLS_L[fid] || {}).blk);
+    const wrBlk = [...new Set((D.tickets || []).filter(t => !/Completed|Closed|Cancelled/.test(t.status)).map(t => { const a = (D.areas || []).find(x => x.name === t.area); return a ? flBlk(bcsAreaFloor(a)) : null }).filter(Boolean))];
+    const offices = bl.filter(b => b.type !== 'carpark').sort((a, b) => String(a.id).localeCompare(String(b.id)));
+    const S = k => (D.staff || []).filter(s => s.service === k), mk = (k, j, mode) => { const R = ROLE[k], n = (S(k)[j] || {}).name || '', m = person(k, 1.25, R[0] + ' ' + R[1] + (n ? ' · ' + String(n).split(' ')[0] : ''), mode); g.add(m); FX.team.push({ k, n, f: 'campus' }); return m };
+    const goRing = (m, r, rev, sp, stopP, stopT) => { const R = ring(r, rev); let i = 0; m.position.set(R[0][0], 0, R[0][1]); const w = { m, sp, ph: rnd() * 6, wait: 0, path: [], tx: R[0][0], tz: R[0][1] };
+      w.next = w => { i = (i + 1) % R.length; const a = [w.m.position.x, w.m.position.z], b = R[i], n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 3));
+        w.path = []; for (let k = 1; k <= n; k++) w.path.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); w.stop = stopP; w.stopT = stopT }; w.next(w); return w };
+    /* คนสวน 2 คน — เลียบแนวต้นไม้ */
+    [0, 1].forEach(j => FX.walk.push(goRing(mk('gdn', j), 5.0, !!j, .9, .35, 260)));
+    /* รปภ. 2 คน — ตรวจรอบลาน (สวนทาง) */
+    [0, 1].forEach(j => FX.walk.push(goRing(mk('sec', j), 3.4, !!j, 1.5, .12, 120)));
+    /* แม่บ้าน — ทำความสะอาดทีละอาคาร */
+    if (offices.length) { const m = mk('hk', 0, 'mop'); let bi = 0; const p0 = door(offices[0]); m.position.set(p0[0], 0, p0[1]);
+      const w = { m, sp: 1.0, ph: 0, wait: 360, path: [], tx: p0[0], tz: p0[1], clean: 1 }; w.next = w => { bi = (bi + 1) % offices.length; const d = door(offices[bi]); w.path = route([w.m.position.x, w.m.position.z], d); w.arrive = () => { w.wait = 420 + rnd() * 240; w.clean = 1 } }; FX.walk.push(w) }
+    /* ช่าง — ไปอาคารที่มีงานแจ้งซ่อม */
+    { const L = wrBlk.length ? bl.filter(b => wrBlk.includes(b.id)) : offices.slice(0, 3); if (L.length) { const m = mk('eng', 0); let bi = L.length > 1 ? 1 : 0; const p0 = door(L[bi]); m.position.set(p0[0], 0, p0[1]);
+      const w = { m, sp: 1.2, ph: 0, wait: 300, path: [], tx: p0[0], tz: p0[1] }; w.next = w => { bi = (bi + 1) % L.length; w.path = route([w.m.position.x, w.m.position.z], door(L[bi])); w.arrive = () => { w.wait = 480 + rnd() * 200 } }; FX.walk.push(w) } }
   }
   /* ── แอนิเมชัน ── */
   let last = 0; (function loop(t) { requestAnimationFrame(loop); const dt = Math.min(.05, (t - last) / 1000 || .016); last = t; if (!B3.group) return;
     FX.walk = FX.walk.filter(w => w.m.parent); FX.mach = FX.mach.filter(m => m.parent); FX.ppl = FX.ppl.filter(p => p.bm.parent);
-    FX.walk.forEach(w => { if (w.wait > 0) { w.wait--; return } const p = w.m.position, dx = w.tx - p.x, dz = w.tz - p.z, d = Math.hypot(dx, dz);
+    FX.walk.forEach(w => { if (w.wait > 0) { w.wait--; const A = w.m.userData.a; if (A) { A.legs[0].rotation.x *= .85; A.legs[1].rotation.x *= .85; if (A.mop && w.clean) { w.ph += dt * 6; A.mop.rotation.y = Math.sin(w.ph) * .7; A.arms[0].rotation.x = -.8 + Math.sin(w.ph) * .15; A.arms[1].rotation.x = -.8 - Math.sin(w.ph) * .15 } } return } const p = w.m.position, dx = w.tx - p.x, dz = w.tz - p.z, d = Math.hypot(dx, dz);
+      if (d < .05 && w.next) { if (w.path && w.path.length) { const q = w.path.shift(); w.tx = q[0]; w.tz = q[1]; if (!w.path.length && w.arrive) { const f = w.arrive; w.arrive = null; w.onEnd = f } } else if (w.onEnd) { const f = w.onEnd; w.onEnd = null; f() } else { if (w.stop && rnd() < w.stop) w.wait = w.stopT * (.6 + rnd() * .8); w.clean = 0; w.next(w) } return }
       if (d < .05) { if (w.edge) { const c = Math.floor(Math.random() * 4); w.tx = w.cx + (c % 2 ? 1 : -1) * w.rx * (Math.random() * .6 + .4); w.tz = w.cz + (c > 1 ? 1 : -1) * w.rz; } else pick(w); return }
       const v = Math.min(d, w.sp * dt); p.x += dx / d * v; p.z += dz / d * v; w.m.rotation.y = Math.atan2(dx, dz); w.ph += dt * 9; const A = w.m.userData.a; if (A) { const sw = Math.sin(w.ph) * .55; A.legs[0].rotation.x = sw; A.legs[1].rotation.x = -sw; if (A.mop) { A.mop.rotation.y = Math.sin(w.ph * .6) * .55; A.arms[0].rotation.x = -.8; A.arms[1].rotation.x = -.8 } else { A.arms[0].rotation.x = -sw * .8; A.arms[1].rotation.x = sw * .8 } } });
     FX.sit = FX.sit.filter(m => m.parent); FX.sit.forEach((m, i) => { const A = m.userData.a; A.arms[0].rotation.x = -1.05 + Math.sin(t / 90 + i) * .06; A.arms[1].rotation.x = -1.05 + Math.cos(t / 77 + i) * .06 });
@@ -8775,6 +8805,58 @@ var qrcode = function() {
   .iotT-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.iotT-f{display:flex;flex-direction:column;gap:2px;font-size:12px}.iotT-f small{font-size:10.5px;color:var(--text3)}
   .iotT-bar{display:flex;gap:6px;padding:2px 0 8px;position:sticky;top:0;z-index:2;background:var(--card,var(--bg))}.iotT-go{flex:1;justify-content:center;background:#F97316;color:#fff;border-color:#F97316;font-weight:700}`;
   document.head.appendChild(st);
+})();
+</script><script>/* ═══ V3.6 · หน้า 3D: ป้ายชื่ออาคารวางข้างอาคาร + กดเข้าอาคารได้ถูกตัว · ป้ายตัวหนังสือไม่ซ้อนกัน (แสดงตามลำดับความสำคัญ + เมาส์ชี้แล้วแสดง) ═══ */
+(function () {
+  if (typeof B3 === 'undefined' || typeof wpCampusLight !== 'function' || typeof wpTextSprite !== 'function') return;
+  /* ── บันทึกข้อความ/สีของทุกป้าย เพื่อจัดลำดับความสำคัญ ── */
+  const _ts = wpTextSprite; wpTextSprite = function (txt, w, h, font, color, bg) { const s = _ts.apply(this, arguments); s.userData.lab = { txt: String(txt || ''), bg: String(bg || ''), w, h }; return s };
+  /* ── ป้ายกลุ่มอาคาร: ย้ายมาข้างอาคาร + คลิกได้ ── */
+  let REC = null; const _pl = wpPill; wpPill = function (txt) { const s = _pl.apply(this, arguments); if (REC) REC.push([String(txt), s]); return s };
+  const _cl = window.wpCampusLight; window.wpCampusLight = function () {
+    REC = []; let r; try { r = _cl.apply(this, arguments) } finally { const L = REC; REC = null; try { placePills(L) } catch (e) { console.warn('campfix', e) } } return r };
+  function placePills(L) {
+    const bl = (D.bldg && D.bldg.blocks) || [];
+    L.forEach(([txt, s]) => {
+      const G = (typeof WP_GROUPS !== 'undefined' ? WP_GROUPS : []).find(G => txt === 'SLS ' + G.name), b = !G && bl.find(x => x.id === txt);
+      const bs = G ? bl.filter(x => G.blocks.includes(x.id)) : b ? [b] : []; if (!bs.length) return;
+      const x0 = Math.min(...bs.map(q => q.x - q.w / 2)), x1 = Math.max(...bs.map(q => q.x + q.w / 2)), z1 = Math.max(...bs.map(q => q.z + q.d / 2));
+      /* วางด้านหน้าอาคาร (ฝั่งกล้อง) ชิดพื้น ไม่ลอยทับหลังคาอาคารอื่น */
+      s.position.set((x0 + x1) / 2, G ? 1.15 : .95, z1 + (G ? 1.05 : .7)); s.scale.multiplyScalar(G ? .82 : .9);
+      s.userData.fid = G ? (G.blocks.length === 1 ? 'blk:' + G.blocks[0] : 'grp:' + G.id) : 'blk:' + b.id; s.userData.pri = 900; s.userData.pill = 1; B3.pick.push(s);
+      /* เส้นนำสายตา */
+      const ln = new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, .9, 6), new THREE.MeshBasicMaterial({ color: 0x64748B, transparent: true, opacity: .6 })); ln.position.set(s.position.x, .7, s.position.z - .25); B3.group.add(ln);
+    });
+  }
+  const _sel = bcsSelect; bcsSelect = function (id) { id = String(id || ''); if (id.indexOf('grp:') === 0) { bcsTipHide(); wpGrpSet(id.slice(4)); return } return _sel.apply(this, arguments) };
+  const _tip = bcsTip; bcsTip = function (e, id) { id = String(id || ''); if (id.indexOf('grp:') !== 0) return _tip.apply(this, arguments); const G = WP_GROUPS.find(x => x.id === id.slice(4)), t = document.getElementById('bcs-tip'); if (!G || !t) return; const S = wpGrpStatus(G.id);
+    t.innerHTML = `<b>🏢 SLS ${esc(G.name)}</b><br>${G.blocks.length} อาคาร · ${esc(G.blocks.join(', '))}${S.n ? `<br><span style="color:#F59E0B">⚠ ${S.n} รายการต้องติดตาม</span>` : ''}<br><small>คลิก = เปิดดูอาคารย่อย</small>`; t.hidden = false; bcsTipMove(e) };
+  /* ── จัดป้ายไม่ให้ซ้อน: แสดงตามความสำคัญ · ป้ายที่ซ้อนป้ายสำคัญกว่าจะซ่อน · เลื่อนเมาส์ไปใกล้ = แสดง ── */
+  const PRI = s => { const u = s.userData; if (u.pri) return u.pri; const L = u.lab || {}, t = L.txt, bg = L.bg;
+    if (L.w === 128 && L.h === 128) return 999; if (!bg || bg === 'null') return 980;                         // ป้ายเลขชั้น / ชื่อชั้น
+    if (/วิกฤต|CRIT/.test(t)) return 800; if (/220,38,38|239,68,68|#EF4444|#DC2626/i.test(bg)) return 760;   // สถานะวิกฤต
+    if (typeof IOT === 'object' && [IOT.spr, IOT.spr3].some(S => S && Object.values(S).some(o => o && o.sp === s))) return 700; // ค่า IoT
+    if (/^(🛠|⚙|🗓|🧹 SOFT)|WR|HARD|PPM|SOFT/u.test(t) && !/ช่าง|แม่บ้าน|รปภ|คนสวน/.test(t)) return 600;                                                   // กิจกรรมในพื้นที่
+    if (/^⏱/.test(t)) return 120; if (/ช่าง|แม่บ้าน|รปภ|คนสวน|Pest/.test(t) && !/Running|Standby|Warning|Down/.test(t)) return 100; // ชั่วโมงเครื่อง / ป้ายคน
+    if (/·\s*(Running|Standby|Warning|Down)/.test(t)) return /Down|Warning/.test(t) ? 650 : 300;              // เครื่องจักร
+    return 400 };                                                                                                // ชื่อห้อง / ผู้เช่า
+  const MS = { x: -1e4, y: -1e4, in: false }; let bound = null, LIST = [], LG = null, fr = 0;
+  function bind() { const cv = B3.renderer && B3.renderer.domElement; if (!cv || bound === cv) return; bound = cv;
+    cv.addEventListener('pointermove', e => { const r = cv.getBoundingClientRect(); MS.x = e.clientX - r.left; MS.y = e.clientY - r.top; MS.in = true });
+    cv.addEventListener('pointerleave', () => { MS.in = false; MS.x = MS.y = -1e4 }) }
+  const v = typeof THREE !== 'undefined' ? new THREE.Vector3() : null;
+  function tick() {
+    requestAnimationFrame(tick); if (!v || !B3.group || !B3.cam || !B3.el || B3.el.offsetParent === null) return; bind();
+    if (LG !== B3.group || ++fr % 90 === 0) { LG = B3.group; LIST = []; B3.group.traverse(o => { if (o.isSprite && o.visible !== undefined && (o.userData.lab || o.userData.pill)) LIST.push(o) }); LIST.forEach(s => { s.userData._p = PRI(s); s.visible = true }) }
+    if (fr % 3) return; const W = B3.el.clientWidth, H = B3.el.clientHeight, cam = B3.cam, th = Math.tan(cam.fov * Math.PI / 360), R = [];
+    LIST.forEach(s => { if (!s.parent) return; s.getWorldPosition(v); const dist = v.distanceTo(cam.position); v.project(cam); if (v.z > 1) { s.visible = false; return }
+      const sx = (v.x + 1) / 2 * W, sy = (1 - v.y) / 2 * H, ph = s.scale.y / (2 * th * dist) * H, pw = s.scale.x / (2 * th * dist) * H, near = MS.in && Math.abs(MS.x - sx) < pw / 2 + 46 && Math.abs(MS.y - sy) < ph / 2 + 46;
+      R.push({ s, near, x0: sx - pw / 2, x1: sx + pw / 2, y0: sy - ph / 2, y1: sy + ph / 2, p: (near ? 5000 : 0) + s.userData._p, d: dist, tiny: ph < 6 }) });
+    R.sort((a, b) => b.p - a.p || a.d - b.d); const P = [];
+    R.forEach(r => { if (r.s.userData._p >= 900) { r.s.visible = true; P.push(r); return } if (r.tiny || (!r.near && r.s.userData._p <= 300)) { r.s.visible = false; return }   // ป้ายคน / ชั่วโมงเครื่อง / เครื่องปกติ = แสดงเมื่อเมาส์ชี้
+      const hit = P.some(q => r.x0 < q.x1 + 3 && r.x1 > q.x0 - 3 && r.y0 < q.y1 + 2 && r.y1 > q.y0 - 2); r.s.visible = !hit; if (!hit) P.push(r) });
+  }
+  requestAnimationFrame(tick);
 })();
 </script>
 <script>/* ═══════════════ V2.4 · Security & Audit (Admin เท่านั้น · desktop) ═══════════════
