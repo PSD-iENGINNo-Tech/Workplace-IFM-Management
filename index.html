@@ -8816,16 +8816,26 @@ var qrcode = function() {
   const _cl = window.wpCampusLight; window.wpCampusLight = function () {
     REC = []; let r; try { r = _cl.apply(this, arguments) } finally { const L = REC; REC = null; try { placePills(L) } catch (e) { console.warn('campfix', e) } } return r };
   function placePills(L) {
-    const bl = (D.bldg && D.bldg.blocks) || [];
+    const bl = (D.bldg && D.bldg.blocks) || []; if (!bl.length) return;
+    const X0 = Math.min(...bl.map(q => q.x - q.w / 2)), X1 = Math.max(...bl.map(q => q.x + q.w / 2)), Z0 = Math.min(...bl.map(q => q.z - q.d / 2)), Z1 = Math.max(...bl.map(q => q.z + q.d / 2)), CX = (X0 + X1) / 2, CZ = (Z0 + Z1) / 2;
+    const roofOf = ids => { let y = 1; (B3.pick || []).forEach(o => { const f = o.userData && o.userData.fid; if (o.isMesh && f && ids.includes(String(f).slice(4))) { o.geometry.computeBoundingBox(); y = Math.max(y, o.position.y + o.geometry.boundingBox.max.y) } }); return y };
     L.forEach(([txt, s]) => {
       const G = (typeof WP_GROUPS !== 'undefined' ? WP_GROUPS : []).find(G => txt === 'SLS ' + G.name), b = !G && bl.find(x => x.id === txt);
       const bs = G ? bl.filter(x => G.blocks.includes(x.id)) : b ? [b] : []; if (!bs.length) return;
-      const x0 = Math.min(...bs.map(q => q.x - q.w / 2)), x1 = Math.max(...bs.map(q => q.x + q.w / 2)), z1 = Math.max(...bs.map(q => q.z + q.d / 2));
-      /* วางด้านหน้าอาคาร (ฝั่งกล้อง) ชิดพื้น ไม่ลอยทับหลังคาอาคารอื่น */
-      s.position.set((x0 + x1) / 2, G ? 1.15 : .95, z1 + (G ? 1.05 : .7)); s.scale.multiplyScalar(G ? .82 : .9);
+      const x0 = Math.min(...bs.map(q => q.x - q.w / 2)), x1 = Math.max(...bs.map(q => q.x + q.w / 2)), z0 = Math.min(...bs.map(q => q.z - q.d / 2)), z1 = Math.max(...bs.map(q => q.z + q.d / 2)), gx = (x0 + x1) / 2, gz = (z0 + z1) / 2;
       s.userData.fid = G ? (G.blocks.length === 1 ? 'blk:' + G.blocks[0] : 'grp:' + G.id) : 'blk:' + b.id; s.userData.pri = 900; s.userData.pill = 1; B3.pick.push(s);
-      /* เส้นนำสายตา */
-      const ln = new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, .9, 6), new THREE.MeshBasicMaterial({ color: 0x64748B, transparent: true, opacity: .6 })); ln.position.set(s.position.x, .7, s.position.z - .25); B3.group.add(ln);
+      const ry = roofOf(bs.map(q => q.id)) + .1;
+      if (!G) { s.position.set(gx, ry + .75, z1 + .3); s.scale.multiplyScalar(.9); return }   // อาคารย่อย (เมื่อเลือกกลุ่ม) = ป้ายเหนืออาคารนั้น
+      /* กลุ่มอาคาร: ป้ายวางนอกกลุ่มอาคาร (ออกไปทางขอบโครงการ) ลอยสูง + เส้นชี้เข้ากลุ่ม */
+      let dx = gx - CX, dz = gz - CZ; const n = Math.hypot(dx, dz) || 1; dx /= n; dz /= n;
+      const ex = dx > 0 ? X1 + 1.2 - gx : X0 - 1.2 - gx, ez = dz > 0 ? Z1 + 2.2 - gz : Z0 - 2.2 - gz, k = Math.min(Math.abs(dx) > .05 ? ex / dx : 1e9, Math.abs(dz) > .05 ? ez / dz : 1e9);
+      const lx = gx + dx * k, lz = gz + dz * k, ly = ry + 2.4;
+      s.position.set(lx, ly, lz); s.scale.multiplyScalar(.9);
+      const col = new THREE.Color(s.material && s.material.color ? '#F97316' : '#F97316');
+      const A = new THREE.Vector3(lx, ly - .22, lz), Bv = new THREE.Vector3(gx, ry, gz), len = A.distanceTo(Bv);
+      const ln = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, len, 8), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: .9, depthTest: false }));
+      ln.position.copy(A).add(Bv).multiplyScalar(.5); ln.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), Bv.clone().sub(A).normalize()); ln.renderOrder = 5; B3.group.add(ln);
+      const dot = new THREE.Mesh(new THREE.SphereGeometry(.22, 14, 10), new THREE.MeshBasicMaterial({ color: col, depthTest: false })); dot.position.set(gx, ry, gz); dot.renderOrder = 5; dot.userData.fid = s.userData.fid; B3.group.add(dot); B3.pick.push(dot);
     });
   }
   const _sel = bcsSelect; bcsSelect = function (id) { id = String(id || ''); if (id.indexOf('grp:') === 0) { bcsTipHide(); wpGrpSet(id.slice(4)); return } return _sel.apply(this, arguments) };
