@@ -1879,7 +1879,7 @@ const SYNC={busy:false,pulling:false,t:null,status:'off',msg:'',last:null,again:
 const SYNC_CFG_KEYS=['_v','site','created','hist','svcOff','targetOv','modCfg','bldg','siteInfo'];
 const SYNC_ENTS=()=>Object.keys(SCH).filter(k=>Array.isArray(D[k]));
 /* ── ค่าคงที่ของระบบ (แก้ที่นี่ที่เดียว) ── */
-const IFM_GAS_URL='https://script.google.com/macros/s/AKfycbyPneBtbzqOq65ycdxK2Gqz8snvcKaz2WTvtSz3OQ6guSWuZ0RkHsbPjWT9lrhJ2J2G/exec';   // ← ใส่ Web App URL (…/exec) ของ Apps Script บัญชีบริษัท · ใส่แล้วผู้ใช้ไม่ต้องกรอก URL เอง และเปลี่ยนผ่านลิงก์ไม่ได้
+const IFM_GAS_URL='';   // ← ใส่ Web App URL (…/exec) ของ Apps Script บัญชีบริษัท · ใส่แล้วผู้ใช้ไม่ต้องกรอก URL เอง และเปลี่ยนผ่านลิงก์ไม่ได้
 const VRF_URL='https://psd-ienginno-tech.github.io/SLS-VRF-Plant-Management/';
 /* ปุ่ม 3D VRF: ขอบัตรผ่าน (60 วินาที ใช้ครั้งเดียว) → เปิด VRF แท็บใหม่โดยไม่ต้องขอ OTP ซ้ำ · ขอไม่ได้ = เปิดหน้า login ปกติ */
 async function openVRF(ev){if(ev&&ev.preventDefault)ev.preventDefault();const w=window.open('about:blank','_blank');let url=VRF_URL;
@@ -9222,6 +9222,11 @@ var qrcode = function() {
       <div class="fl-grid">${A.map(r => row(r, 1)).join('') || '<div class="fp-e">ยังไม่มีใคร Check-in</div>'}</div>
       ${done.length ? `<div style="font-weight:700;margin:16px 0 6px">เสร็จวันนี้ (${done.length})</div><div class="fl-grid">${done.map(r => row(r, 1)).join('')}</div>` : ''}` };
   if (typeof TITLES === 'object') TITLES.fieldlog = 'ทีมภาคสนาม';
+  /* เมนู: หลังบ้าน › Overview (ต่อจาก Helpdesk) · หน้า 3D › HELPDESK */
+  if (typeof NAV !== 'undefined') { const ov = NAV.find(g => g[0] === 'Overview'); if (ov && !ov[2].some(x => x[0] === 'fieldlog')) { const j = ov[2].findIndex(x => x[0] === 'helpdesk'); ov[2].splice(j < 0 ? ov[2].length : j + 1, 0, ['fieldlog', '👷', 'ทีมภาคสนาม', 'Check-in / ความปลอดภัย']) } }
+  if (typeof wpfHd === 'function') { const _hd = wpfHd; wpfHd = function () { const h = _hd.apply(this, arguments); const A = flActive(), bad = A.filter(r => /crit|sos/.test(flEval(r).lv)).length, w = A.filter(r => flEval(r).lv === 'warn').length;
+    const b = `<button class="wpf-sys" style="--sc:${bad ? '#EF4444' : w ? '#F97316' : '#22C55E'}" onclick="showView('fieldlog')" title="ทีมภาคสนาม — Check-in / เวลาทำงาน / ความปลอดภัย"><span class="wpf-sic">👷</span><span class="wpf-sn"><b>ทีมภาคสนาม</b><small>กำลังทำงาน ${A.length}${bad ? ' · ⚠ วิกฤต ' + bad : ''}${w ? ' · เกินเวลา ' + w : ''}</small></span><span class="wpf-sv" style="color:${bad ? 'var(--red)' : w ? 'var(--orange)' : 'var(--green)'}">${A.length}</span></button>`;
+    const k = h.lastIndexOf('</div></div>'); return k > 0 ? h.slice(0, k) + b + h.slice(k) : h } }
   /* นับเวลาสด ทุก 30 วินาที (อัปเดตเฉพาะตัวเลข ไม่วาดใหม่ทั้งหน้า) */
   setInterval(() => { document.querySelectorAll('[data-fl]').forEach(el => { const r = flRows().find(x => x.id === el.dataset.fl); if (!r) return; const e = flEval(r);
     const t = el.querySelector('.fl-el'); if (t) t.textContent = flFmin(e.el); const b = el.querySelector('.fl-bar>i'); if (b) b.style.width = Math.min(100, e.pct) + '%';
