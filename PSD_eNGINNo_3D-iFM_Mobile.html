@@ -2287,7 +2287,9 @@ const ENT_SVC={assets:'eng',omEquip:'eng',omTest:'eng',omLog:'eng',meters:'eng',
 const SKEY='psd_ifm_session',LUKEY='psd_ifm_users';
 const ini=n=>{const s=String(n||'?').trim().replace(/^[เแโใไ]/,'');return(s.charAt(0)||'?').toUpperCase()};
 const roleTx=r=>{const x=RL[r]||RL.requester;return _t(x[0],x[1])};
-const sess=()=>LS.get(SKEY,null);
+const _SSd={get(k){try{const v=sessionStorage.getItem(k);return v?JSON.parse(v):null}catch(e){return null}},set(k,v){try{sessionStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const sess=()=>LS.get(SKEY,null)||(()=>{const d=_SSd.get(SKEY);if(d&&d.user){d.via='desktop';return d}return null})();
+const sessSet=v=>{if(v&&v.via==='desktop')_SSd.set(SKEY,v);else LS.set(SKEY,v)};
 const me=()=>{const s=sess();return s&&s.user||null};
 const sessTok=()=>{const s=sess();return s&&s.mode==='online'?s.token:''};
 const authOnline=()=>!!(typeof gasCfg==='function'&&gasCfg().url);
@@ -2376,7 +2378,7 @@ function localApi(action,q){const L=lUsers(),find=u=>L.find(x=>x.username===norm
 async function api(action,body){if(authOnline())return gasCall(action,body||{});return localApi(action,body||{})}
 
 /* ── session ── */
-function authStore(j){const s={mode:authOnline()?'online':'local',token:j.token||'',user:j.user,sites:j.sites||[],at:Date.now()};LS.set(SKEY,s);
+function authStore(j){const s={mode:authOnline()?'online':'local',token:j.token||'',user:j.user,sites:j.sites||[],at:Date.now()};try{sessionStorage.removeItem(SKEY)}catch(e){}LS.set(SKEY,s);
   LS.set('psd_ifm_m_user',{name:j.user.name||j.user.username,role:j.user.role,username:j.user.username});return s}
 function authApply(){const u=me();if(!u)return false;let ch=false;const ok=BIZ_OK();
   if(ok.length&&!ok.includes(BIZK)){BIZK=ok[0];LS.set('psd_ifm_biz',BIZK);ch=true}
@@ -2388,13 +2390,13 @@ async function authLogin(username,password){if(!String(username||'').trim()||!pa
 async function authSignup(d,password){return api('signup',{user:d,password})}
 async function authForgot(who){return api('forgot',{who:String(who||'').trim()})}
 async function authReset(who,code,password){return api('reset',{who:String(who||'').trim(),code:String(code||'').trim(),password})}
-async function authRefresh(){if(!me())return;try{const j=await api('me');const s=sess();if(!s)return;s.user=j.user;s.sites=j.sites||[];LS.set(SKEY,s);LS.set('psd_ifm_m_user',{name:j.user.name||j.user.username,role:j.user.role,username:j.user.username});if(authApply())AUTH.host.reload&&AUTH.host.reload();else AUTH.host.after&&AUTH.host.after()}catch(e){if(e.auth)authExpired(e.message)}}
-function authLogout(msg){try{const t=sessTok();if(t&&!msg)fetch(gasCfg().url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'logout',token:t})}).catch(()=>{})}catch(e){}try{localStorage.removeItem(SKEY);localStorage.removeItem('psd_ifm_m_user')}catch(e){}AUTH.host.loggedOut&&AUTH.host.loggedOut(msg||'')}
+async function authRefresh(){if(!me())return;try{const j=await api('me');const s=sess();if(!s)return;s.user=j.user;s.sites=j.sites||[];sessSet(s);LS.set('psd_ifm_m_user',{name:j.user.name||j.user.username,role:j.user.role,username:j.user.username});if(authApply())AUTH.host.reload&&AUTH.host.reload();else AUTH.host.after&&AUTH.host.after()}catch(e){if(e.auth)authExpired(e.message)}}
+function authLogout(msg){try{const t=sessTok();if(t&&!msg)fetch(gasCfg().url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'logout',token:t})}).catch(()=>{})}catch(e){}try{localStorage.removeItem(SKEY);sessionStorage.removeItem(SKEY);localStorage.removeItem('psd_ifm_m_user')}catch(e){}AUTH.host.loggedOut&&AUTH.host.loggedOut(msg||'')}
 function authExpired(msg){if(!sess())return;authLogout(msg||_t('เซสชันหมดอายุ — กรุณาเข้าสู่ระบบใหม่','Session expired — please sign in again'))}
 function authServerSet(url){url=String(url||'').trim();const c=gasCfg();c.url=url;LS.set('psd_ifm_gas',c);try{localStorage.removeItem(SKEY)}catch(e){}}
 async function authServerTest(url){const res=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'ping'})});const j=await res.json();if(!j.ok)throw new Error(j.error||'ping failed');if(!j.auth)throw new Error(_t('Apps Script เป็นเวอร์ชันเก่า — วางโค้ด Code.gs ใหม่แล้ว Deploy เป็น New version','Old Apps Script — paste the new Code.gs and deploy a new version'));return j}
 function authBoot(){const q=new URLSearchParams(location.search);const srv=null;   /* ปิดการตั้ง server ผ่าน ?srv= (กันลิงก์ปลอมหลอกเอา OTP) */if(srv&&/^https:\/\//.test(srv)&&srv!==gasCfg().url){authServerSet(srv);try{history.replaceState(null,'',location.pathname+location.hash)}catch(e){}}
-  const s=sess();if(s&&((s.mode==='online')!==authOnline()))try{localStorage.removeItem(SKEY)}catch(e){}
+  const s=sess();if(s&&((s.mode==='online')!==authOnline()))try{localStorage.removeItem(SKEY);sessionStorage.removeItem(SKEY)}catch(e){}
   if(!sess())try{localStorage.removeItem('psd_ifm_m_user')}catch(e){}
   if(sess()){authApply();setTimeout(authRefresh,400)}}
 function pwStrength(p){p=String(p||'');let s=0;if(p.length>=8)s++;if(/[A-Z]/.test(p)&&/[a-z]/.test(p))s++;if(/\d/.test(p))s++;if(/[^A-Za-z0-9]/.test(p))s++;return p.length<6?0:Math.max(1,s)}
@@ -2407,7 +2409,7 @@ function pwFormHTML(){return`<form class="au-pw" onsubmit="event.preventDefault(
   <div class="au-row"><button class="bcs-btn bcs-pri" type="submit">${_t('เปลี่ยนรหัสผ่าน','Change password')}</button><span class="au-msg" role="status"></span></div></form>`}
 async function pwSubmit(f){const msg=f.querySelector('.au-msg'),set=(t,ok)=>{msg.textContent=t;msg.style.color=ok?'#22C55E':'#EF4444'};
   if(f.pw.value!==f.pw2.value){set(_t('รหัสผ่านใหม่ไม่ตรงกัน','Passwords do not match'));return}
-  try{set(_t('กำลังบันทึก…','Saving…'),true);const j=await api('passwd',{old:f.old.value,password:f.pw.value});const s=sess();if(s){if(j.token)s.token=j.token;s.user=j.user;LS.set(SKEY,s)}f.reset();set(_t('✅ เปลี่ยนรหัสผ่านแล้ว','✅ Password changed'),true)}
+  try{set(_t('กำลังบันทึก…','Saving…'),true);const j=await api('passwd',{old:f.old.value,password:f.pw.value});const s=sess();if(s){if(j.token)s.token=j.token;s.user=j.user;sessSet(s)}f.reset();set(_t('✅ เปลี่ยนรหัสผ่านแล้ว','✅ Password changed'),true)}
   catch(e){set('❌ '+e.message)}}
 
 /* ── account summary (who am I / what can I do) ── */
@@ -3492,7 +3494,7 @@ function wpLocal(action,q){const L=wpDemoUsers(),put=()=>LS.set(LUKEY,L),byMail=
 const _wpLocal0=localApi;
 localApi=function(action,q){if(['otpReq','otpVerify','otpSignup','bldgPublic','bldgList','bldgSave','bldgDelete','iotLatest','iotHistory','iotKey','logoutAll'].includes(action))return wpLocal(action,q||{});return _wpLocal0(action,q)};
 /* sliding session — keep users signed in (token renewed by the server) */
-authRefresh=async function(){if(!me())return;try{const j=await api('me');const s=sess();if(!s)return;s.user=j.user;s.sites=j.sites||[];if(j.token)s.token=j.token;LS.set(SKEY,s);
+authRefresh=async function(){if(!me())return;try{const j=await api('me');const s=sess();if(!s)return;s.user=j.user;s.sites=j.sites||[];if(j.token)s.token=j.token;sessSet(s);
   LS.set('psd_ifm_m_user',{name:j.user.name||j.user.username,role:j.user.role,username:j.user.username});if(authApply())AUTH.host.reload&&AUTH.host.reload();else AUTH.host.after&&AUTH.host.after()}catch(e){if(e.auth)authExpired(e.message)}};
 async function otpSend(purpose){const email=normU(purpose==='signup'?OTS.reg.email:OTS.email);
   if(!wpEmailOk(email))throw new Error(_t('กรุณาใช้อีเมล @','Use your @')+WP_DOMAIN+_t(' เท่านั้น',' e-mail'));
@@ -3512,7 +3514,7 @@ function otpFormHTML(H){const R=OTS.reg,BL=OTS.bl||wpReg(),pos=WP_POS.find(p=>p[
       <button type="submit" class="${H.btn}" id="ot-go">📧 ${_t('ส่งรหัส 6 หลัก','Send 6-digit code')}</button>
       ${authOnline()?'':`<div class="${H.hint}">🧪 ${_t('ทดลอง','Try')}: <code>admin@${WP_DOMAIN}</code> · <code>tech@${WP_DOMAIN}</code> · <code>hk@${WP_DOMAIN}</code> · <code>security@${WP_DOMAIN}</code></div>`}</form>`;
     return`<form class="${H.form}" onsubmit="event.preventDefault();otpGo2(this)"><div class="wp-otp-hd">🔢 ${_t('กรอกรหัสจากอีเมล','Enter the code')}<small>${_t('ส่งไปที่ ','Sent to ')}<b>${esc(OTS.email)}</b> · ${_t('ใช้ได้ 10 นาที','valid 10 min')}</small></div>${demo}${codeIn}
-      ${authOnline()?`<div class="${H.hint}" style="margin:0">📱 ${_t('ช่าง / หัวหน้างาน: อยู่ในระบบได้ 1 กะ (12 ชม.) · Admin / FM: ไม่ใช้งาน 30 นาทีต้องเข้าใหม่','Field staff: 12-hour shift session · Admin / FM: 30-min idle timeout')}</div>`:`<label class="wp-chk"><input type="checkbox" ${OTS.remember?'checked':''} onchange="OTS.remember=this.checked"> ${_t('จำเครื่องนี้ (โหมดสาธิต)','Remember this device (demo)')}</label>`}
+      ${authOnline()?`<div class="${H.hint}" style="margin:0">📱 ${_t('ช่าง / หัวหน้างาน: อยู่ในระบบได้ 1 กะ (12 ชม.) · Admin / FM: ไม่ใช้งาน 60 นาทีต้องเข้าใหม่','Field staff: 12-hour shift session · Admin / FM: 60-min idle timeout')}</div>`:`<label class="wp-chk"><input type="checkbox" ${OTS.remember?'checked':''} onchange="OTS.remember=this.checked"> ${_t('จำเครื่องนี้ (โหมดสาธิต)','Remember this device (demo)')}</label>`}
       <button type="submit" class="${H.btn}" id="ot-go">✅ ${_t('เข้าสู่ระบบ','Sign in')}</button>
       <div style="display:flex;justify-content:space-between"><button type="button" class="${H.link}" onclick="OTS.step=1;OTS.demo='';${H.rer}">← ${_t('เปลี่ยนอีเมล','Change e-mail')}</button><button type="button" class="${H.link}" onclick="otpResend(this,'login')">↻ ${_t('ส่งรหัสอีกครั้ง','Resend code')}</button></div></form>`}
   // request access
@@ -6612,17 +6614,44 @@ var qrcode = function() {
         <div style="font-size:11.5px;color:var(--color-neutral-700)">กดปุ่มสถานะเมื่อมีความคืบหน้า — ถ้าไม่มีความเคลื่อนไหวเกิน ${FL.NOUPD} นาทีหลังเกินเวลา หัวหน้างานจะได้รับแจ้งเตือนให้ตรวจสอบ</div></div>` }
     const A = (D.areas || []).map(a => a.name), my = (D.tickets || []).filter(t => t.assignee === u && !/Completed|Closed|Cancelled/.test(t.status));
     return `<div class="blueprint pad flm"><div class="kick">📍 Check-in เข้าพื้นที่ปฏิบัติงาน</div>
+      <div class="flm-tools"><button type="button" class="btn btn-primary" onclick="flMScan()">📷 สแกน QR พื้นที่</button><button type="button" class="btn" onclick="flMFind()">🔎 พิมพ์ค้นหา</button><button type="button" class="btn flm-mic" onclick="flMVoice()" title="พูดชื่อพื้นที่">🎤</button></div>
+      <div class="flm-q" id="flm-qw" hidden><input class="fc" id="flm-q" type="search" placeholder="พิมพ์ชื่อห้อง / พื้นที่ เช่น A1-204, Lobby, ห้องน้ำ" oninput="flMFilter(this.value)" autocomplete="off"><div class="flm-res" id="flm-res"></div></div>
       <select class="fc" id="flm-a"><option value="">— เลือกพื้นที่ —</option>${A.map(a => `<option>${esc(a)}</option>`).join('')}</select>
       <select class="fc" id="flm-t" onchange="const t=(D.tickets||[]).find(x=>this.value.indexOf(x.id)===0);if(t){const a=document.getElementById('flm-a');a.value=t.area||a.value}"><option value="งานประจำ">งานประจำ / ตรวจรอบ</option>${my.map(t => `<option>${esc(t.id)} · ${esc(String(t.desc || '').slice(0, 40))}</option>`).join('')}</select>
       <div class="row" style="gap:8px"><label style="font-size:13px;white-space:nowrap">เวลาที่ควรใช้ (นาที)</label><input class="fc" id="flm-x" type="number" min="5" step="5" value="${EXP[mySvc()] || 60}" style="max-width:110px"></div>
       <button class="btn btn-primary" onclick="flMIn()">📍 Check-in</button></div>` }
+  /* ── ค้นหาพื้นที่: สแกน QR · พิมพ์ · พูด ── */
+  const TH = { 'ศูนย์': '0', 'หนึ่ง': '1', 'เอ็ด': '1', 'สอง': '2', 'สาม': '3', 'สี่': '4', 'ห้า': '5', 'หก': '6', 'เจ็ด': '7', 'แปด': '8', 'เก้า': '9', 'เอ': 'a', 'บี': 'b', 'ซี': 'c', 'พี': 'p', 'จี': 'g', 'ล็อบบี้': 'lobby', 'ลอบบี้': 'lobby', 'ลานจอดรถ': 'parking', 'ที่จอดรถ': 'parking', 'จอดรถ': 'parking', 'ห้องไฟฟ้า': 'mdb', 'ห้องเครื่อง': 'room', 'ลิฟต์': 'lift', 'ลิฟท์': 'lift', 'บันได': 'stair', 'โซน': 'zone', 'ทางลาด': 'ramp', 'ห้องประชุม': 'meeting', 'ชั้น': '', 'ห้อง': '', 'ขีด': '', 'ตึก': '', 'อาคาร': '' };
+  const nz = v => { let t = String(v || '').toLowerCase(); Object.keys(TH).sort((a, b) => b.length - a.length).forEach(k => { t = t.split(k).join(TH[k]) }); return t.replace(/[\s\-_.·,/()]+/g, '') };
+  const areasL = () => (D.areas || []).map(a => ({ id: a.id, n: a.name, k: nz(a.name), w: String(a.name || '').toLowerCase() }));
+  function match(q) { const k = nz(q), w = String(q || '').toLowerCase().trim(), tk = String(q || '').split(/\s+/).map(nz).filter(Boolean); if (!k && !w) return [];
+    return areasL().map(a => ({ a, sc: a.k === k ? 100 : a.k.startsWith(k) ? 80 : k && a.k.includes(k) ? 60 : tk.length > 1 && tk.every(t => a.k.includes(t)) ? 55 : w && a.w.includes(w) ? 50 : k && k.includes(a.k) && a.k.length > 2 ? 40 : 0 })).filter(x => x.sc).sort((x, y) => y.sc - x.sc || x.a.n.length - y.a.n.length).slice(0, 8).map(x => x.a) }
+  function pick(n) { const sel = document.getElementById('flm-a'); if (!sel) return; sel.value = n; sel.classList.add('flm-hit'); setTimeout(() => sel.classList.remove('flm-hit'), 1200); const w = document.getElementById('flm-qw'); if (w) w.hidden = true; toast('📍 ' + n) }
+  window.flMPick = pick;
+  window.flMFilter = function (q) { const r = document.getElementById('flm-res'); if (!r) return; const L = match(q);
+    r.innerHTML = L.length ? L.map(a => `<button type="button" onclick="flMPick(this.dataset.n)" data-n="${esc(a.n)}">📍 ${esc(a.n)}</button>`).join('') : (q ? '<div class="flm-no">ไม่พบพื้นที่ — ลองพิมพ์สั้นลง เช่น A1-2</div>' : '') };
+  window.flMFind = function () { const w = document.getElementById('flm-qw'); if (!w) return; w.hidden = !w.hidden; if (!w.hidden) { const i = document.getElementById('flm-q'); i.focus(); flMFilter(i.value) } };
+  window.flMScan = function () { if (typeof qrScan !== 'function') { toast('อุปกรณ์นี้สแกน QR ไม่ได้ — ใช้ 🔎 ค้นหาแทน'); return }
+    qrScan('📷 สแกน QR พื้นที่ (ติดหน้าห้อง)', v => { let s = String(v || '').trim(); const m = /[?#&](?:area|loc|id)=([^&]+)/i.exec(s); s = m ? decodeURIComponent(m[1]) : s.replace(/^(psd-area|area|loc)[:=]/i, '');
+      const A = D.areas || [], a = A.find(x => String(x.id).toLowerCase() === s.toLowerCase() || String(x.name).toLowerCase() === s.toLowerCase()) || match(s).map(x => A.find(y => y.id === x.id))[0];
+      if (a) pick(a.name); else toast('ไม่พบพื้นที่จาก QR: ' + v) }) };
+  window.flMVoice = function () { const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (!SR) { toast('เบราว์เซอร์นี้ยังไม่รองรับการพูด — ใช้ Chrome บน Android หรือ Safari บน iPhone'); return }
+    const r = new SR(); r.lang = 'th-TH'; r.interimResults = false; r.maxAlternatives = 3; const b = document.querySelector('.flm-mic'); if (b) b.classList.add('on'); toast('🎤 พูดชื่อพื้นที่ เช่น “เอหนึ่ง สองศูนย์สี่” หรือ “ล็อบบี้”');
+    r.onresult = e => { const alts = [...e.results[0]].map(x => x.transcript); let L = []; for (const t of alts) { L = match(t); if (L.length) break }
+      const w = document.getElementById('flm-qw'), i = document.getElementById('flm-q'); if (w && i) { w.hidden = false; i.value = alts[0]; flMFilter(alts[0]); if (L.length) { const r2 = document.getElementById('flm-res'); r2.innerHTML = L.map(a => `<button type="button" onclick="flMPick(this.dataset.n)" data-n="${esc(a.n)}">📍 ${esc(a.n)}</button>`).join('') } }
+      if (L.length === 1) pick(L[0].n); else if (!L.length) toast('ไม่พบพื้นที่ “' + alts[0] + '” — ลองพูดใหม่ หรือพิมพ์ค้นหา') };
+    r.onerror = e => toast(e.error === 'not-allowed' ? 'กรุณาอนุญาตให้ใช้ไมโครโฟน' : 'ฟังไม่ชัด ลองใหม่อีกครั้ง'); r.onend = () => { if (b) b.classList.remove('on') }; try { r.start() } catch (e) { toast('เริ่มฟังไม่ได้: ' + e.message) } };
+  window.flMMatch = match;
   const _h = viewHome; viewHome = function () { const h = _h.apply(this, arguments); let c = ''; try { c = card() } catch (e) { }
     const k = h.indexOf('<div><h2'); return k > 0 ? h.slice(0, k) + c + h.slice(k) : h.replace('<div class="stack">', '<div class="stack">' + c) };
   setInterval(() => { if (typeof ST === 'object' && ST.tab === 'home' && document.querySelector('.flm-el')) try { render() } catch (e) { } }, 60000);
   const st = document.createElement('style');
   st.textContent = `.flm{display:flex;flex-direction:column;gap:9px;border-left:5px solid var(--fc,var(--orange))}.flm-el{font-family:var(--font-heading);font-size:22px;font-weight:700;color:var(--fc)}
   .flm-bar{height:7px;border-radius:9px;background:color-mix(in srgb,var(--fc) 18%,transparent);overflow:hidden}.flm-bar>i{display:block;height:100%;background:var(--fc)}
-  .flm-st{display:flex;gap:6px;flex-wrap:wrap}.flm-st .btn{flex:1}.flm-st .btn.on{outline:2px solid var(--fc)}.flm-sos{background:#EF4444!important;color:#fff!important;border-color:#EF4444!important;font-weight:700}`;
+  .flm-st{display:flex;gap:6px;flex-wrap:wrap}.flm-st .btn{flex:1}.flm-st .btn.on{outline:2px solid var(--fc)}.flm-tools{display:grid;grid-template-columns:1fr 1fr 50px;gap:6px}.flm-tools .btn{min-width:0;justify-content:center;padding:11px 6px;font-size:14px;white-space:nowrap;overflow:hidden}.flm-tools .flm-mic{font-size:20px;padding:6px}
+  .flm select.fc,.flm input.fc{width:100%;box-sizing:border-box;padding:10px 12px;font:inherit;font-size:15px;border:1px solid var(--color-divider,#CBD5E1);border-radius:10px;background:var(--color-surface,#fff);color:inherit}.flm-mic.on{background:#EF4444!important;color:#fff!important;animation:flmp 1s infinite}@keyframes flmp{50%{opacity:.6}}
+  .flm-res{display:flex;flex-direction:column;gap:4px;margin-top:6px;max-height:220px;overflow:auto}.flm-res button{text-align:left;font:inherit;font-size:14px;padding:9px 10px;border:1px solid var(--color-divider,#ddd);border-radius:8px;background:var(--color-surface,#fff);cursor:pointer}.flm-res button:active{background:#FFF7ED}.flm-no{font-size:13px;color:var(--color-neutral-700);padding:6px}
+  .flm-hit{outline:3px solid #22C55E;transition:outline .3s}.flm-sos{background:#EF4444!important;color:#fff!important;border-color:#EF4444!important;font-weight:700}`;
   document.head.appendChild(st);
 })();
 </script></body>
