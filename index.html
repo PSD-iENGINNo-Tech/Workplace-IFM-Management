@@ -9168,17 +9168,30 @@ var qrcode = function() {
     const fl = fid ? [fid] : bcsFloors().filter(f => (f.blk || (SLS_L[f.id] || {}).blk) === blk).map(f => f.id);
     return { fl, A: (D.areas || []).filter(a => fl.includes(bcsAreaFloor(a))).map(a => a.name) } } catch (e) { return null } }
   /* ข้อมูลตัวอย่าง: สร้าง Check-in ให้ทีมที่เดินอยู่ในฉาก 3D (มีคนหนึ่งทำงานนานผิดปกติ) */
-  function seed(S) { if (typeof DMODE !== 'function' || DMODE() !== 'sample' || !window.wpFX) return; let ch = 0;
-    (wpFX.team || []).filter(x => x.n && S.fl.includes(x.f)).forEach(x => { if (flRows().some(r => r.staff === x.n && r.status !== 'Done')) return;
+  /* ข้อมูลตัวอย่าง (ใช้ได้ทั้งโหมดตัวอย่างและข้อมูลจริง): สร้าง Check-in ให้ทีมที่อยู่ในฉาก 3D · รหัส FL-DMxxx · หยุดสร้างเองเมื่อมี Check-in จริงแถวแรก หรือกด "ลบข้อมูลตัวอย่าง" */
+  const isDM = r => /-DM\d/.test(String(r.id || ''));
+  const demoOff = () => { try { if (localStorage.getItem('psd_ifm_fldemo_off') === '1') return true } catch (e) { } return flRows().some(r => !isDM(r)) };
+  const hsh = n => [...String(n)].reduce((s, c) => s + c.charCodeAt(0), 0);
+  const p2 = n => String(n).padStart(2, '0'), L = d => d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) + 'T' + p2(d.getHours()) + ':' + p2(d.getMinutes());
+  const dmMin = (k, n) => k === 'eng' ? 150 + hsh(n) % 40 : [20, 35, 70, 95][hsh(n) % 4];
+  function seed(S) { if (!window.wpFX || demoOff()) return; let ch = 0;
+    /* ตัวอย่างค้างข้ามวัน → ตั้งเวลาใหม่ให้เป็นของวันนี้ (ไม่ขึ้นแดงทั้งหมด) */
+    flRows().filter(r => isDM(r) && r.status !== 'Done' && Date.now() - (Date.parse(r.checkIn) || 0) > 6 * 36e5).forEach(r => { const m = dmMin(r.service, r.staff), ci = new Date(Date.now() - m * 6e4); r.checkIn = L(ci); r.lastUpdate = L(new Date(ci.getTime() + Math.min(m, 25) * 6e4)); ch++ });
+    let n = flRows().filter(isDM).reduce((m, r) => Math.max(m, parseInt(String(r.id).replace(/\D/g, '')) || 0), 0);
+    const DN = { eng: ['นายสมชาย', 'นายวิชัย', 'นายประยุทธ'], fac: ['นายสมศักดิ์', 'นายมานพ'], hk: ['นางมาลี', 'นางสาวสมใจ', 'นางบุญมี'], sec: ['นายประเสริฐ', 'นายสมาน'], gdn: ['นายสมหมาย'], pest: ['นายสมบัติ'] };
+    (wpFX.team || []).filter(x => S.fl.includes(x.f)).map(x => x.n ? x : Object.assign({}, x, { n: (DN[x.k] || ['ผู้ปฏิบัติงาน'])[hsh(x.f) % (DN[x.k] || [1]).length] + ' (Demo)' })).forEach(x => { if (flRows().some(r => r.staff === x.n && r.status !== 'Done')) return;
       const A = (D.areas || []).filter(a => bcsAreaFloor(a) === x.f), wr = (D.tickets || []).find(t => A.some(a => a.name === t.area) && !/Completed|Closed|Cancelled/.test(t.status));
-      const h = [...x.n].reduce((s, c) => s + c.charCodeAt(0), 0), ex = FL.EXP[x.k] || 60, mins = x.k === 'eng' ? 150 + h % 40 : [20, 35, 70, 95][h % 4], ci = new Date(Date.now() - mins * 6e4);
-      const p = n => String(n).padStart(2, '0'), L = d => d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes());
-      D.fieldLog = D.fieldLog || []; D.fieldLog.push({ id: nextId('fieldLog'), staff: x.n, service: x.k, area: (x.k === 'eng' && wr ? wr.area : (A[h % Math.max(1, A.length)] || {}).name) || '', task: x.k === 'eng' && wr ? wr.id + ' · ' + (wr.desc || '') : x.k === 'hk' ? 'ทำความสะอาดประจำรอบ' : x.k === 'sec' ? 'ตรวจตราประจำชั่วโมง' : 'งานประจำ',
-        checkIn: L(ci), expMin: ex, status: x.k === 'eng' ? 'Working' : 'Working', lastUpdate: L(new Date(ci.getTime() + Math.min(mins, 25) * 6e4)), note: '🧪 ข้อมูลตัวอย่าง' }); ch++ });
-    if (ch) { try { LS.set(DKEY(), D) } catch (e) { } } }
+      const h = hsh(x.n), ex = FL.EXP[x.k] || 60, mins = dmMin(x.k, x.n), ci = new Date(Date.now() - mins * 6e4);
+      D.fieldLog = D.fieldLog || []; D.fieldLog.push({ id: 'FL-DM' + String(++n).padStart(3, '0'), staff: x.n, service: x.k, area: (x.k === 'eng' && wr ? wr.area : (A[h % Math.max(1, A.length)] || {}).name) || '', task: x.k === 'eng' && wr ? wr.id + ' · ' + (wr.desc || '') : x.k === 'hk' ? 'ทำความสะอาดประจำรอบ' : x.k === 'sec' ? 'ตรวจตราประจำชั่วโมง' : 'งานประจำ',
+        checkIn: L(ci), expMin: ex, status: 'Working', lastUpdate: L(new Date(ci.getTime() + Math.min(mins, 25) * 6e4)), note: '🧪 ข้อมูลตัวอย่าง (Demo) — ลบได้' }); ch++ });
+    if (ch) { try { save() } catch (e) { } } }
+  window.flDemoClear = function () { const n = flRows().filter(isDM).length; if (!n) { toast('ไม่มีข้อมูลตัวอย่าง'); return }
+    if (!confirm('ลบข้อมูลตัวอย่างทีมภาคสนาม (FL-DM…) ' + n + ' แถว และหยุดสร้างตัวอย่างอัตโนมัติ?')) return;
+    D.fieldLog = flRows().filter(r => !isDM(r)); try { localStorage.setItem('psd_ifm_fldemo_off', '1') } catch (e) { } save(); render(); toast('🗑 ลบข้อมูลตัวอย่าง ' + n + ' แถวแล้ว') };
+  window.flDemoOn = function () { try { localStorage.removeItem('psd_ifm_fldemo_off') } catch (e) { } render() };
   function row(r, big) { const e = flEval(r), R = ROLE[r.service] || ['👤', r.service], st = STS[r.status] || STS.Working, can = typeof cap !== 'function' || cap('e') || cap('set');
     return `<div class="fl-tm fl-${e.lv}" data-fl="${esc(r.id)}" style="--fc:${e.col}">
-      <div class="fl-r1"><span class="fl-av" style="background:${C[r.service] || '#64748B'}">${R[0]}</span><div class="fl-nm"><b>${esc(R[1])} · ${esc(r.staff)}</b><small>${esc(r.area || '—')}${r.task ? ' · ' + esc(r.task) : ''}</small></div><em class="fl-lv">${LVT[e.lv]}</em></div>
+      <div class="fl-r1"><span class="fl-av" style="background:${C[r.service] || '#64748B'}">${R[0]}</span><div class="fl-nm"><b>${esc(R[1])} · ${esc(r.staff)}${isDM(r) ? ' <span class="fl-dm">DEMO</span>' : ''}</b><small>${esc(r.area || '—')}${r.task ? ' · ' + esc(r.task) : ''}</small></div><em class="fl-lv">${LVT[e.lv]}</em></div>
       <div class="fl-r2"><span>🕘 เข้า <b>${flHM(r.checkIn)}</b></span><span>⏱ ทำงาน <b class="fl-el">${flFmin(e.el)}</b> / ${e.ex} น.</span><span class="fl-st" style="color:${st[2]}">${st[0]} ${st[1]}</span></div>
       <div class="fl-bar"><i style="width:${Math.min(100, e.pct)}%"></i>${e.pct > 100 ? `<s style="left:${Math.min(100, 10000 / e.pct)}%"></s>` : ''}</div>
       ${e.lv !== 'ok' && e.lv !== 'done' ? `<div class="fl-msg">${esc(e.msg)}${r.contactBy ? ` · สอบถามล่าสุดโดย ${esc(r.contactBy)} ${flHM(r.lastUpdate)}` : ''}</div>` : `<div class="fl-msg fl-muted">อัปเดตล่าสุด ${flHM(r.lastUpdate)} (${flFmin(e.idle)}ที่แล้ว)</div>`}
@@ -9198,7 +9211,8 @@ var qrcode = function() {
     const k = l => A.filter(r => flEval(r).lv === l).length;
     return `<div class="sec-title">👷 ทีมภาคสนาม — Check-in / เวลาทำงาน / ความปลอดภัย</div><div class="sec-sub">นับเวลาจากเวลา Check-in เทียบกับเวลาปัจจุบัน · 🟠 เกินเวลาที่กำหนด → โทรสอบถาม · 🔴 เกิน 2 เท่า หรือไม่มีความเคลื่อนไหว ${FL.NOUPD} นาที → ไปตรวจพื้นที่ทันที</div>
       <div class="fl-kp">${[['กำลังปฏิบัติงาน', A.length, '#3B82F6'], ['🆘 / วิกฤต', k('sos') + k('crit'), '#EF4444'], ['เกินเวลา', k('warn'), '#F97316'], ['ปกติ', k('ok') + k('wait'), '#22C55E'], ['เสร็จวันนี้', done.length, '#64748B']].map(x => `<div class="bcs-kpi" style="--kc:${x[2]}"><span>${x[0]}</span><b>${x[1]}</b></div>`).join('')}</div>
-      <div style="display:flex;gap:8px;margin:12px 0"><button class="btn btn-primary btn-sm" onclick="openForm('fieldLog',null,{checkIn:flNow(),lastUpdate:flNow(),status:'Working'})">＋ Check-in แทนผู้ปฏิบัติงาน</button></div>
+      <div style="display:flex;gap:8px;margin:12px 0"><button class="btn btn-primary btn-sm" onclick="openForm('fieldLog',null,{checkIn:flNow(),lastUpdate:flNow(),status:'Working'})">＋ Check-in แทนผู้ปฏิบัติงาน</button>${(typeof cap !== 'function' || cap('set')) && flRows().some(isDM) ? `<button class="btn btn-ghost btn-sm" onclick="flDemoClear()" title="ลบแถว FL-DM… ทั้งหมด">🗑 ลบข้อมูลตัวอย่าง (${flRows().filter(isDM).length})</button>` : ''}</div>
+      ${flRows().some(isDM) ? `<div class="sec-sub" style="margin:-4px 0 10px">🧪 รายการที่มีป้าย DEMO เป็นข้อมูลตัวอย่าง (รหัส FL-DM…) — ระบบหยุดสร้างเพิ่มเองเมื่อมีการ Check-in จริงครั้งแรก · ลบทั้งหมดได้ด้วยปุ่ม 🗑</div>` : ''}
       <div class="fl-grid">${A.map(r => row(r, 1)).join('') || '<div class="fp-e">ยังไม่มีใคร Check-in</div>'}</div>
       ${done.length ? `<div style="font-weight:700;margin:16px 0 6px">เสร็จวันนี้ (${done.length})</div><div class="fl-grid">${done.map(r => row(r, 1)).join('')}</div>` : ''}` };
   if (typeof TITLES === 'object') TITLES.fieldlog = 'ทีมภาคสนาม';
@@ -9215,7 +9229,7 @@ var qrcode = function() {
   .fl-msg{font-size:11px;font-weight:700;color:var(--fc);margin-top:5px}.fl-msg.fl-muted{color:var(--text3);font-weight:500}
   .fl-act{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}.fl-act button,.fl-act select{font:inherit;font-size:11px;padding:3px 8px;border-radius:7px;border:1px solid var(--border);background:var(--bg);color:var(--text);cursor:pointer}.fl-act button:hover{border-color:var(--fc)}.fl-act .fl-go{background:#EF4444;color:#fff;border-color:#EF4444;font-weight:700}
   .fl-crit,.fl-sos{animation:flp 1.4s infinite}@keyframes flp{50%{box-shadow:0 0 0 3px color-mix(in srgb,var(--fc) 35%,transparent)}}
-  .fl-bd{color:#fff;font-size:10.5px;border-radius:99px;padding:0 7px;margin-left:4px}.fl-add{font:inherit;font-size:11px;border:1px solid var(--border);background:transparent;color:var(--accent);border-radius:7px;padding:2px 7px;cursor:pointer;margin-left:4px}
+  .fl-dm{font-size:9px;font-weight:800;color:#CA8A04;background:rgba(234,179,8,.18);border-radius:4px;padding:0 4px;margin-left:3px;vertical-align:1px}.fl-bd{color:#fff;font-size:10.5px;border-radius:99px;padding:0 7px;margin-left:4px}.fl-add{font:inherit;font-size:11px;border:1px solid var(--border);background:transparent;color:var(--accent);border-radius:7px;padding:2px 7px;cursor:pointer;margin-left:4px}
   .fp-s:has(.fl-add){display:flex;align-items:center}.fl-kp{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:12px}.fl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px}.fl-grid .fl-tm{margin:0}`;
   document.head.appendChild(st);
 })();
