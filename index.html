@@ -8576,7 +8576,7 @@ var qrcode = function() {
   })(0);
 
   /* ── เสียบเข้ากับฉากเดิม ── */
-  FX.team = [];
+  FX.team = []; window.wpFX = FX;
   const _blk = wpBlock3D; wpBlock3D = function (b, fl, st) { FX.team = []; const r = _blk.apply(this, arguments); try { decorateBlock(b, fl) } catch (e) { console.warn('fl3d', e) } try { sidePaint() } catch (e) { } return r };
   ['wpCampusLight', 'wpCampus3D'].forEach(n => { if (typeof window[n] !== 'function') return; const f = window[n]; window[n] = function () { FX.team = []; const r = f.apply(this, arguments); try { decorateCampus() } catch (e) { console.warn('fl3d', e) } try { sidePaint() } catch (e) { } return r } });
   const _sel = bcsSelect; bcsSelect = function (id) { id = String(id || ''); if (id.indexOf('ast:') === 0) { bcsTipHide(); astOpen(id.slice(4)); return } const r = _sel.apply(this, arguments); try { sidePaint() } catch (e) { } return r };
@@ -8885,7 +8885,8 @@ var qrcode = function() {
   const hide = () => { clearTimeout(tmr); tmr = setTimeout(() => { if (fly) fly.classList.remove('on'); cur = null }, 260) };
   function show(sec) {
     clearTimeout(tmr); const L = sec.querySelector(':scope > .wpf-slist'), sh = sec.querySelector(':scope > .wpf-sh'); if (!L || !sh || !L.children.length) return;
-    if (!fly) { fly = document.createElement('div'); fly.id = 'acc-fly'; document.body.appendChild(fly);
+    if (!fly) show.init(); fly.classList.remove('fly-side');
+    if (false) { fly = document.createElement('div'); fly.id = 'acc-fly'; document.body.appendChild(fly);
       fly.addEventListener('mouseenter', () => clearTimeout(tmr)); fly.addEventListener('mouseleave', hide);
       fly.addEventListener('click', e => { if (e.target.closest('button,a,[onclick]')) setTimeout(() => { fly.classList.remove('on'); cur = null }, 30) }) }
     if (cur !== sec) { cur = sec; const t = (sh.childNodes[0] && sh.textContent.replace(/[▸▾].*$/, '')) || ''; const tt = sh.cloneNode(true); tt.querySelectorAll('.acc-ns,.acc-cv').forEach(x => x.remove());
@@ -8893,8 +8894,23 @@ var qrcode = function() {
       fly.innerHTML = `<div class="fly-h">${tt.innerHTML}<small>เลือก Module ที่ต้องการเข้า</small></div><div class="fly-b">${L.innerHTML}</div>` }
     const r = sh.getBoundingClientRect(), al = sec.closest('aside').getBoundingClientRect(); fly.style.left = (al.right + 8) + 'px';
     fly.classList.add('on'); const fh = fly.offsetHeight; fly.style.top = Math.max(8, Math.min(r.top - 6, innerHeight - fh - 8)) + 'px' }
+  show.init = function () { fly = document.createElement('div'); fly.id = 'acc-fly'; document.body.appendChild(fly);
+    fly.addEventListener('mouseenter', () => clearTimeout(tmr)); fly.addEventListener('mouseleave', hide);
+    fly.addEventListener('click', e => { if (e.target.closest('button,a,[onclick]')) setTimeout(() => { fly.classList.remove('on'); cur = null }, 30) }) };
   document.addEventListener('mouseover', e => { const sh = e.target.closest && e.target.closest('aside.wpf-left > .acc > .wpf-sh'); if (sh) show(sh.parentElement) });
   document.addEventListener('mouseout', e => { const sh = e.target.closest && e.target.closest('aside.wpf-left > .acc > .wpf-sh'); if (sh && !(e.relatedTarget && (sh.contains(e.relatedTarget) || (fly && fly.contains(e.relatedTarget))))) hide() });
+  /* แผงขวา: ชี้เมาส์ที่แท็บ แจ้งเตือน / Work Request / IoT → รายการเด้งออกมาทางซ้าย ไม่ต้องกดสลับแท็บ */
+  const SCOL = { al: '#EF4444', wr: '#F97316', iot: '#06B6D4' };
+  function showSide(btn) {
+    const k = (/WPF\.side='(\w+)'/.exec(btn.getAttribute('onclick') || '') || [])[1]; if (!k) return; clearTimeout(tmr);
+    if (!fly) show.init(); if (cur !== 'side:' + k) { cur = 'side:' + k; const o = WPF.side; let h = ''; try { WPF.side = k; h = wpfSide() } catch (e) { } finally { WPF.side = o }
+      const tp = document.createElement('template'); tp.innerHTML = h; const L = tp.content.querySelector('.wpf-list'); (L && L.querySelectorAll('.iotT-bar').forEach(x => x.remove()));
+      fly.style.setProperty('--kc', SCOL[k] || 'var(--accent)'); fly.classList.add('fly-side');
+      fly.innerHTML = `<div class="fly-h">${btn.innerHTML}<small>เลือกรายการที่ต้องการเปิด</small></div><div class="fly-b">${L ? L.innerHTML : ''}</div>` }
+    const r = btn.getBoundingClientRect(), as = btn.closest('aside').getBoundingClientRect(); fly.style.left = Math.max(8, as.left - 8 - 330) + 'px';
+    fly.classList.add('on'); const fh = fly.offsetHeight; fly.style.top = Math.max(8, Math.min(r.top, innerHeight - fh - 8)) + 'px' }
+  document.addEventListener('mouseover', e => { const b = e.target.closest && e.target.closest('aside.wpf-side .wpf-stabs button'); if (b) showSide(b) });
+  document.addEventListener('mouseout', e => { const b = e.target.closest && e.target.closest('aside.wpf-side .wpf-stabs button'); if (b && !(e.relatedTarget && (b.contains(e.relatedTarget) || (fly && fly.contains(e.relatedTarget))))) hide() });
   document.addEventListener('scroll', () => { if (fly) fly.classList.remove('on'); cur = null }, true);
   const _h = window.hashchange; window.addEventListener('hashchange', () => { if (fly) fly.classList.remove('on'); cur = null });
   const st = document.createElement('style');
@@ -8903,7 +8919,7 @@ var qrcode = function() {
   aside.wpf-left>.acc>.wpf-sh{background:var(--card,var(--bg2))!important;border:1px solid var(--border)!important;border-top:3px solid var(--kc)!important;border-radius:12px!important;margin:5px 9px!important;box-shadow:0 2px 6px rgba(15,23,42,.08);transition:transform .15s,box-shadow .15s,border-color .15s!important}
   aside.wpf-left>.acc>.wpf-sh:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(15,23,42,.16);border-color:var(--kc)!important}
   aside.wpf-left>.acc.acc-open>.wpf-sh{background:color-mix(in srgb,var(--kc) 8%,var(--card,var(--bg2)))!important;border-color:var(--kc)!important}
-  #acc-fly{position:fixed;z-index:9000;width:300px;max-height:72vh;overflow:auto;background:var(--card,var(--bg2));color:var(--text);border:1px solid var(--border);border-top:3px solid var(--kc);border-radius:12px;box-shadow:0 14px 34px rgba(15,23,42,.28);padding:8px;opacity:0;transform:translateX(-8px) scale(.98);pointer-events:none;transition:opacity .16s,transform .16s}
+  #acc-fly{position:fixed;z-index:9000;width:300px;}#acc-fly.fly-side{width:330px;transform-origin:right}#acc-fly.fly-side:not(.on){transform:translateX(8px) scale(.98)}#acc-fly.fly-side .wpf-row{background:var(--card,var(--bg2));border:1px solid var(--border);border-top:3px solid var(--kc,#94A3B8);border-radius:12px;margin:0 0 8px;padding:8px 10px;cursor:pointer;transition:transform .12s,box-shadow .12s}#acc-fly.fly-side .wpf-row:hover{transform:translateX(-3px);box-shadow:0 6px 14px rgba(15,23,42,.16)}#acc-fly{max-height:72vh;overflow:auto;background:var(--card,var(--bg2));color:var(--text);border:1px solid var(--border);border-top:3px solid var(--kc);border-radius:12px;box-shadow:0 14px 34px rgba(15,23,42,.28);padding:8px;opacity:0;transform:translateX(-8px) scale(.98);pointer-events:none;transition:opacity .16s,transform .16s}
   #acc-fly.on{opacity:1;transform:none;pointer-events:auto}#acc-fly .fly-h{font-weight:800;font-size:13px;padding:4px 6px 8px;display:flex;flex-direction:column;gap:2px;border-bottom:1px solid var(--border);margin-bottom:6px}#acc-fly .fly-h small{font-weight:500;font-size:11px;color:var(--text3)}
   #acc-fly .fly-b>*{width:100%}#acc-fly .wpf-sys,#acc-fly .wpf-svc,#acc-fly button{transition:transform .12s}#acc-fly .wpf-sys:hover,#acc-fly .wpf-svc:hover{transform:translateX(3px)}`;
   st.textContent += `aside.wpf-side .wpf-row{background:var(--card,var(--bg2));border:1px solid var(--border);border-top:3px solid var(--kc,#94A3B8);border-radius:12px;margin:0 2px 9px;box-shadow:0 2px 6px rgba(15,23,42,.08);transition:transform .15s,box-shadow .15s,border-color .15s}
@@ -9085,5 +9101,123 @@ var qrcode = function() {
 <script>(function(){let last=Date.now(),warned=false;['pointerdown','keydown','wheel','touchstart'].forEach(e=>addEventListener(e,()=>{last=Date.now();warned=false},{passive:true}));
  setInterval(()=>{if(typeof sess!=='function'||!sess()||!authOnline())return;const idle=Date.now()-last;if(idle>30*6e4){authExpired('ออกจากระบบอัตโนมัติ — ไม่มีการใช้งานเกิน 30 นาที (นโยบาย IT)');return}
   if(idle>29*6e4&&!warned){warned=true;AUTH.host.toast&&AUTH.host.toast('⏳ จะออกจากระบบใน 1 นาที (ไม่มีการใช้งาน) — ขยับเมาส์เพื่อใช้งานต่อ')}},15000)})()</script>
-</body>
+<script>/* ═══ V3.9 · ทีมภาคสนาม: Check-in / เวลาทำงาน / สถานะ — ความปลอดภัยผู้ปฏิบัติงาน + งานที่ใช้เวลานานเกินไป (ใช้ร่วม Desktop + Mobile) ═══
+   ตารางใหม่ fieldLog (ซิงก์ Google Sheets + Excel) · 1 แถว = 1 ครั้งที่เข้าพื้นที่
+   ระดับ: ✅ ปกติ · 🟠 เกินเวลาที่กำหนด → หัวหน้างานโทรสอบถาม · 🔴 เกิน 2 เท่า / ไม่มีความเคลื่อนไหวเกิน 60 นาที → ไปตรวจพื้นที่ทันที · 🆘 ขอความช่วยเหลือ */
+(function () {
+  if (typeof SCH !== 'object') return;
+  const ROLE = { eng: ['🔧', 'ช่าง'], fac: ['🛠', 'ช่างอาคาร'], hk: ['🧹', 'แม่บ้าน'], sec: ['🛡', 'รปภ.'], gdn: ['🌿', 'คนสวน'], pest: ['🐜', 'ฉีดพ่นแมลง'], lin: ['🧺', 'Linen'] };
+  const EXP = { eng: 60, fac: 60, hk: 45, sec: 120, gdn: 120, pest: 60, lin: 30 };
+  const STS = { Working: ['🔨', 'กำลังปฏิบัติงาน', '#22C55E'], Waiting: ['📦', 'รออะไหล่ / รอผู้เกี่ยวข้อง', '#EAB308'], Break: ['☕', 'พัก', '#94A3B8'], Help: ['🆘', 'ขอความช่วยเหลือ', '#EF4444'], Done: ['✅', 'เสร็จ / Check-out', '#64748B'] };
+  const NOUPD = 60;   // ไม่มีการอัปเดตสถานะ / ไม่มีการติดต่อ เกินกี่นาที = วิกฤต
+  window.FL = { ROLE, EXP, STS, NOUPD };
+  SCH.fieldLog = { label: 'ทีมภาคสนาม · Check-in / เวลาทำงาน', pfx: 'FL', l4: 1, fields: [
+    { k: 'staff', l: 'ชื่อผู้ปฏิบัติงาน', t: 'text', req: 1 },
+    { k: 'service', l: 'หน้าที่', t: 'select', o: Object.keys(ROLE).map(k => [k, ROLE[k][1]]), req: 1, def: 'eng' },
+    { k: 'area', l: 'พื้นที่', t: 'text', req: 1 },
+    { k: 'task', l: 'งาน (เลข WR / งานประจำ)', t: 'text' },
+    { k: 'checkIn', l: 'เวลา Check-in', t: 'datetime', req: 1 },
+    { k: 'expMin', l: 'เวลาที่ควรใช้ (นาที)', t: 'number' },
+    { k: 'status', l: 'สถานะ', t: 'select', o: Object.keys(STS).map(k => [k, STS[k][1]]), def: 'Working' },
+    { k: 'lastUpdate', l: 'อัปเดต / ติดต่อล่าสุด', t: 'datetime' },
+    { k: 'checkOut', l: 'เวลา Check-out', t: 'datetime' },
+    { k: 'contactBy', l: 'ผู้สอบถาม / ติดตาม', t: 'text' },
+    { k: 'note', l: 'บันทึก', t: 'textarea' }] };
+  if (typeof ENT_SVC === 'object') ENT_SVC.fieldLog = '_m';
+  const pad = n => String(n).padStart(2, '0');
+  const nowL = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes()) };
+  const ms = v => { const t = Date.parse(v || ''); return isNaN(t) ? 0 : t };
+  const fmin = m => m < 60 ? m + ' นาที' : Math.floor(m / 60) + ' ชม. ' + pad(m % 60) + ' น.';
+  const hm = v => { const t = ms(v); if (!t) return '—'; const d = new Date(t); return pad(d.getHours()) + ':' + pad(d.getMinutes()) };
+  function flEval(r) {
+    const ci = ms(r.checkIn), end = r.status === 'Done' && ms(r.checkOut) ? ms(r.checkOut) : Date.now(), el = ci ? Math.max(0, Math.round((end - ci) / 6e4)) : 0, ex = +r.expMin || EXP[r.service] || 60;
+    const lu = Math.max(ms(r.lastUpdate), ci), idle = lu ? Math.round((Date.now() - lu) / 6e4) : 0, pct = Math.round(el / ex * 100);
+    let lv = 'ok', msg = 'อยู่ในเวลาที่กำหนด';
+    if (r.status === 'Done') { lv = 'done'; msg = 'เสร็จแล้ว ' + hm(r.checkOut) }
+    else if (r.status === 'Help') { lv = 'sos'; msg = '🆘 ขอความช่วยเหลือ — ไปที่พื้นที่ทันที' }
+    else if (el >= ex * 2 || (idle >= NOUPD && el > ex)) { lv = 'crit'; msg = idle >= NOUPD ? 'ไม่มีความเคลื่อนไหว ' + fmin(idle) + ' — ไปตรวจพื้นที่ทันที' : 'นานเกิน 2 เท่าของเวลาที่กำหนด — ไปตรวจพื้นที่' }
+    else if (el > ex) { lv = 'warn'; msg = 'เกินเวลาที่กำหนด ' + fmin(el - ex) + ' — โทรสอบถาม' }
+    else if (r.status === 'Waiting') { lv = 'wait'; msg = 'รออะไหล่ / รอผู้เกี่ยวข้อง' }
+    return { el, ex, pct, idle, lv, msg, col: { ok: '#22C55E', wait: '#EAB308', warn: '#F97316', crit: '#EF4444', sos: '#EF4444', done: '#64748B' }[lv] } }
+  window.flEval = flEval; window.flFmin = fmin; window.flHM = hm; window.flNow = nowL;
+  window.flRows = () => (D && D.fieldLog) || [];
+  window.flActive = () => flRows().filter(r => r.status !== 'Done');
+  window.flSave = function (r) { if (!D.fieldLog) D.fieldLog = []; if (!r.id) { r.id = typeof nextId === 'function' ? nextId('fieldLog') : 'FL-' + Date.now(); D.fieldLog.push(r) } r.updatedAt = new Date().toISOString(); save(); return r };
+  window.flSet = function (id, st, extra) { const r = flRows().find(x => x.id === id); if (!r) return; const u = typeof me === 'function' && me();
+    if (st) r.status = st; r.lastUpdate = nowL(); if (st === 'Done') r.checkOut = nowL();
+    if (extra === 'call') { r.contactBy = (u && (u.name || u.username)) || ''; r.note = ((r.note ? r.note + '\n' : '') + hm(r.lastUpdate) + ' สอบถามโดย ' + r.contactBy).slice(-800) }
+    else if (extra) r.note = ((r.note ? r.note + '\n' : '') + hm(r.lastUpdate) + ' ' + extra).slice(-800);
+    flSave(r); try { typeof render === 'function' && render() } catch (e) { }
+    toast(st === 'Done' ? '✅ Check-out แล้ว · ใช้เวลา ' + fmin(flEval(r).el) : extra === 'call' ? '📞 บันทึกการสอบถามแล้ว' : '✔ อัปเดตสถานะแล้ว') };
+  window.flCheckIn = function (o) { const r = Object.assign({ status: 'Working', checkIn: nowL(), lastUpdate: nowL() }, o); if (!r.expMin) r.expMin = EXP[r.service] || 60;
+    flRows().filter(x => x.status !== 'Done' && x.staff === r.staff).forEach(x => { x.status = 'Done'; x.checkOut = nowL(); x.note = ((x.note || '') + '\nCheck-out อัตโนมัติ (เข้าพื้นที่ใหม่)').trim() });
+    return flSave(r) };
+  /* แจ้งเตือนในแผงขวา / หน้าหลัก Mobile */
+  if (typeof alerts === 'function') { const _a = alerts; alerts = function () { const A = _a.apply(this, arguments);
+    try { flActive().map(r => [r, flEval(r)]).filter(([, e]) => e.lv === 'crit' || e.lv === 'sos' || e.lv === 'warn').sort((a, b) => ({ sos: 0, crit: 1, warn: 2 })[a[1].lv] - ({ sos: 0, crit: 1, warn: 2 })[b[1].lv]).reverse()
+      .forEach(([r, e]) => A.unshift({ lv: e.lv === 'warn' ? 'yellow' : 'red', svc: r.service, m: (e.lv === 'sos' ? '🆘 ' : e.lv === 'crit' ? '⚠ ' : '⏱ ') + (ROLE[r.service] || ['', ''])[1] + ' ' + r.staff + ' · ทำงาน ' + fmin(e.el) + ' (กำหนด ' + e.ex + ' น.)', s: r.area + ' · ' + e.msg, v: 'fieldlog', fl: r.id })) } catch (e) { }
+    return A } }
+})();
+</script><script>/* ═══ V3.9 · Desktop: แผงขวา "ทีมในพื้นที่" → เวลา Check-in · ทำงานมาแล้วกี่นาที (นับสด) · สถานะ · เตือนเกินเวลา / ไม่มีความเคลื่อนไหว ═══ */
+(function () {
+  if (typeof flEval !== 'function' || typeof VIEWS !== 'object') return;
+  const { ROLE, STS } = FL;
+  const C = { eng: '#F97316', fac: '#3B82F6', hk: '#EC4899', sec: '#1E3A8A', gdn: '#16A34A', pest: '#84CC16', lin: '#0EA5E9' };
+  const LVT = { ok: 'ปกติ', wait: 'รอ', warn: 'เกินเวลา', crit: 'วิกฤต', sos: 'SOS', done: 'เสร็จ' };
+  function scopeA() { try { const fid = BCS.sel && SLS_L[BCS.sel] ? BCS.sel : null, blk = fid ? SLS_L[fid].blk : WPV.blk; if (!fid && !blk) return null;
+    const fl = fid ? [fid] : bcsFloors().filter(f => (f.blk || (SLS_L[f.id] || {}).blk) === blk).map(f => f.id);
+    return { fl, A: (D.areas || []).filter(a => fl.includes(bcsAreaFloor(a))).map(a => a.name) } } catch (e) { return null } }
+  /* ข้อมูลตัวอย่าง: สร้าง Check-in ให้ทีมที่เดินอยู่ในฉาก 3D (มีคนหนึ่งทำงานนานผิดปกติ) */
+  function seed(S) { if (typeof DMODE !== 'function' || DMODE() !== 'sample' || !window.wpFX) return; let ch = 0;
+    (wpFX.team || []).filter(x => x.n && S.fl.includes(x.f)).forEach(x => { if (flRows().some(r => r.staff === x.n && r.status !== 'Done')) return;
+      const A = (D.areas || []).filter(a => bcsAreaFloor(a) === x.f), wr = (D.tickets || []).find(t => A.some(a => a.name === t.area) && !/Completed|Closed|Cancelled/.test(t.status));
+      const h = [...x.n].reduce((s, c) => s + c.charCodeAt(0), 0), ex = FL.EXP[x.k] || 60, mins = x.k === 'eng' ? 150 + h % 40 : [20, 35, 70, 95][h % 4], ci = new Date(Date.now() - mins * 6e4);
+      const p = n => String(n).padStart(2, '0'), L = d => d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes());
+      D.fieldLog = D.fieldLog || []; D.fieldLog.push({ id: nextId('fieldLog'), staff: x.n, service: x.k, area: (x.k === 'eng' && wr ? wr.area : (A[h % Math.max(1, A.length)] || {}).name) || '', task: x.k === 'eng' && wr ? wr.id + ' · ' + (wr.desc || '') : x.k === 'hk' ? 'ทำความสะอาดประจำรอบ' : x.k === 'sec' ? 'ตรวจตราประจำชั่วโมง' : 'งานประจำ',
+        checkIn: L(ci), expMin: ex, status: x.k === 'eng' ? 'Working' : 'Working', lastUpdate: L(new Date(ci.getTime() + Math.min(mins, 25) * 6e4)), note: '🧪 ข้อมูลตัวอย่าง' }); ch++ });
+    if (ch) { try { LS.set(DKEY(), D) } catch (e) { } } }
+  function row(r, big) { const e = flEval(r), R = ROLE[r.service] || ['👤', r.service], st = STS[r.status] || STS.Working, can = typeof cap !== 'function' || cap('e') || cap('set');
+    return `<div class="fl-tm fl-${e.lv}" data-fl="${esc(r.id)}" style="--fc:${e.col}">
+      <div class="fl-r1"><span class="fl-av" style="background:${C[r.service] || '#64748B'}">${R[0]}</span><div class="fl-nm"><b>${esc(R[1])} · ${esc(r.staff)}</b><small>${esc(r.area || '—')}${r.task ? ' · ' + esc(r.task) : ''}</small></div><em class="fl-lv">${LVT[e.lv]}</em></div>
+      <div class="fl-r2"><span>🕘 เข้า <b>${flHM(r.checkIn)}</b></span><span>⏱ ทำงาน <b class="fl-el">${flFmin(e.el)}</b> / ${e.ex} น.</span><span class="fl-st" style="color:${st[2]}">${st[0]} ${st[1]}</span></div>
+      <div class="fl-bar"><i style="width:${Math.min(100, e.pct)}%"></i>${e.pct > 100 ? `<s style="left:${Math.min(100, 10000 / e.pct)}%"></s>` : ''}</div>
+      ${e.lv !== 'ok' && e.lv !== 'done' ? `<div class="fl-msg">${esc(e.msg)}${r.contactBy ? ` · สอบถามล่าสุดโดย ${esc(r.contactBy)} ${flHM(r.lastUpdate)}` : ''}</div>` : `<div class="fl-msg fl-muted">อัปเดตล่าสุด ${flHM(r.lastUpdate)} (${flFmin(e.idle)}ที่แล้ว)</div>`}
+      ${can && r.status !== 'Done' ? `<div class="fl-act"><button onclick="event.stopPropagation();flSet('${esc(r.id)}',null,'call')" title="บันทึกว่าโทรสอบถามแล้ว (รีเซ็ตเวลาไม่มีความเคลื่อนไหว)">📞 สอบถามแล้ว</button>
+        <select onclick="event.stopPropagation()" onchange="flSet('${esc(r.id)}',this.value)" title="เปลี่ยนสถานะ">${Object.keys(STS).filter(k => k !== 'Done').map(k => `<option value="${k}" ${k === r.status ? 'selected' : ''}>${STS[k][0]} ${STS[k][1]}</option>`).join('')}</select>
+        ${e.lv === 'crit' || e.lv === 'sos' ? `<button class="fl-go" onclick="event.stopPropagation();flDispatch('${esc(r.id)}')">🚨 ส่งคนไปดู</button>` : ''}<button onclick="event.stopPropagation();if(confirm('Check-out ${esc(r.staff)}?'))flSet('${esc(r.id)}','Done')">✅ Out</button></div>` : ''}</div>` }
+  window.flDispatch = function (id) { const r = flRows().find(x => x.id === id); if (!r) return; const who = prompt('ส่งใครไปตรวจที่ ' + (r.area || 'พื้นที่') + ' ?', ''); if (who === null) return; flSet(id, null, '🚨 ส่ง ' + (who || 'ทีม') + ' ไปตรวจพื้นที่') };
+  window.flRow = row;
+  function teamHTML(S) { seed(S); const L = flActive().filter(r => S.A.includes(r.area)).sort((a, b) => ['sos', 'crit', 'warn', 'wait', 'ok'].indexOf(flEval(a).lv) - ['sos', 'crit', 'warn', 'wait', 'ok'].indexOf(flEval(b).lv));
+    const n = L.filter(r => /crit|sos/.test(flEval(r).lv)).length, w = L.filter(r => flEval(r).lv === 'warn').length;
+    return `<div class="fp-s">👷 ทีมในพื้นที่ <b>${L.length}</b>${n ? ` <span class="fl-bd" style="background:#EF4444">⚠ ${n}</span>` : ''}${w ? ` <span class="fl-bd" style="background:#F97316">⏱ ${w}</span>` : ''}<span style="flex:1"></span>${typeof canEdit !== 'function' || canEdit('fieldLog', null) ? `<button class="fl-add" onclick="openForm('fieldLog',null,{area:'${esc(S.A[0] || '')}',checkIn:flNow(),lastUpdate:flNow(),status:'Working'})" title="Check-in แทนผู้ปฏิบัติงาน">＋ Check-in</button>` : ''}<button class="fl-add" onclick="showView('fieldlog')" title="ทีมภาคสนามทั้งหมด">ทั้งหมด ›</button></div>
+      ${L.map(r => row(r)).join('') || '<div class="fp-e">ยังไม่มีผู้ปฏิบัติงาน Check-in ในพื้นที่นี้</div>'}` }
+  if (typeof wpfFloorPanel === 'function') { const _p = wpfFloorPanel; wpfFloorPanel = function () { const h = _p.apply(this, arguments), S = scopeA(); if (!h || !S) return h;
+    const i = h.indexOf('<div class="fp-s">👷'); return (i >= 0 ? h.slice(0, i) : h) + teamHTML(S) } }
+  /* หน้าภาพรวมทีมภาคสนาม (เปิดจากแจ้งเตือน / ปุ่ม ทั้งหมด) */
+  VIEWS.fieldlog = function () { const A = flActive().sort((a, b) => ['sos', 'crit', 'warn', 'wait', 'ok'].indexOf(flEval(a).lv) - ['sos', 'crit', 'warn', 'wait', 'ok'].indexOf(flEval(b).lv)), td = (typeof todayS === 'string' ? todayS : new Date().toISOString().slice(0, 10)), done = flRows().filter(r => r.status === 'Done' && String(r.checkIn || '').slice(0, 10) === td);
+    const k = l => A.filter(r => flEval(r).lv === l).length;
+    return `<div class="sec-title">👷 ทีมภาคสนาม — Check-in / เวลาทำงาน / ความปลอดภัย</div><div class="sec-sub">นับเวลาจากเวลา Check-in เทียบกับเวลาปัจจุบัน · 🟠 เกินเวลาที่กำหนด → โทรสอบถาม · 🔴 เกิน 2 เท่า หรือไม่มีความเคลื่อนไหว ${FL.NOUPD} นาที → ไปตรวจพื้นที่ทันที</div>
+      <div class="fl-kp">${[['กำลังปฏิบัติงาน', A.length, '#3B82F6'], ['🆘 / วิกฤต', k('sos') + k('crit'), '#EF4444'], ['เกินเวลา', k('warn'), '#F97316'], ['ปกติ', k('ok') + k('wait'), '#22C55E'], ['เสร็จวันนี้', done.length, '#64748B']].map(x => `<div class="bcs-kpi" style="--kc:${x[2]}"><span>${x[0]}</span><b>${x[1]}</b></div>`).join('')}</div>
+      <div style="display:flex;gap:8px;margin:12px 0"><button class="btn btn-primary btn-sm" onclick="openForm('fieldLog',null,{checkIn:flNow(),lastUpdate:flNow(),status:'Working'})">＋ Check-in แทนผู้ปฏิบัติงาน</button></div>
+      <div class="fl-grid">${A.map(r => row(r, 1)).join('') || '<div class="fp-e">ยังไม่มีใคร Check-in</div>'}</div>
+      ${done.length ? `<div style="font-weight:700;margin:16px 0 6px">เสร็จวันนี้ (${done.length})</div><div class="fl-grid">${done.map(r => row(r, 1)).join('')}</div>` : ''}` };
+  if (typeof TITLES === 'object') TITLES.fieldlog = 'ทีมภาคสนาม';
+  /* นับเวลาสด ทุก 30 วินาที (อัปเดตเฉพาะตัวเลข ไม่วาดใหม่ทั้งหน้า) */
+  setInterval(() => { document.querySelectorAll('[data-fl]').forEach(el => { const r = flRows().find(x => x.id === el.dataset.fl); if (!r) return; const e = flEval(r);
+    const t = el.querySelector('.fl-el'); if (t) t.textContent = flFmin(e.el); const b = el.querySelector('.fl-bar>i'); if (b) b.style.width = Math.min(100, e.pct) + '%';
+    if (!el.classList.contains('fl-' + e.lv)) { el.className = 'fl-tm fl-' + e.lv; el.style.setProperty('--fc', e.col); const lv = el.querySelector('.fl-lv'); if (lv) lv.textContent = LVT[e.lv]; const m = el.querySelector('.fl-msg'); if (m) { m.textContent = e.msg; m.classList.remove('fl-muted') } } }) }, 30000);
+  const st = document.createElement('style');
+  st.textContent = `.fl-tm{border:1px solid var(--border);border-left:4px solid var(--fc);border-radius:10px;padding:8px 9px;margin:0 0 7px;background:var(--card,var(--bg2));font-size:12px}
+  .fl-r1{display:flex;align-items:center;gap:8px}.fl-av{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:13px;flex:0 0 auto}.fl-nm{flex:1;min-width:0;display:flex;flex-direction:column}.fl-nm b{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fl-nm small{font-size:10.5px;color:var(--text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .fl-lv{font-style:normal;font-size:10.5px;font-weight:800;color:#fff;background:var(--fc);border-radius:99px;padding:1px 8px;flex:0 0 auto}
+  .fl-r2{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:6px;font-size:11.5px}.fl-r2 b{font-variant-numeric:tabular-nums}.fl-st{font-weight:700}
+  .fl-bar{position:relative;height:5px;border-radius:9px;background:color-mix(in srgb,var(--fc) 18%,transparent);margin-top:6px;overflow:hidden}.fl-bar>i{display:block;height:100%;background:var(--fc);border-radius:9px}.fl-bar>s{position:absolute;top:0;bottom:0;width:2px;background:var(--text)}
+  .fl-msg{font-size:11px;font-weight:700;color:var(--fc);margin-top:5px}.fl-msg.fl-muted{color:var(--text3);font-weight:500}
+  .fl-act{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}.fl-act button,.fl-act select{font:inherit;font-size:11px;padding:3px 8px;border-radius:7px;border:1px solid var(--border);background:var(--bg);color:var(--text);cursor:pointer}.fl-act button:hover{border-color:var(--fc)}.fl-act .fl-go{background:#EF4444;color:#fff;border-color:#EF4444;font-weight:700}
+  .fl-crit,.fl-sos{animation:flp 1.4s infinite}@keyframes flp{50%{box-shadow:0 0 0 3px color-mix(in srgb,var(--fc) 35%,transparent)}}
+  .fl-bd{color:#fff;font-size:10.5px;border-radius:99px;padding:0 7px;margin-left:4px}.fl-add{font:inherit;font-size:11px;border:1px solid var(--border);background:transparent;color:var(--accent);border-radius:7px;padding:2px 7px;cursor:pointer;margin-left:4px}
+  .fp-s:has(.fl-add){display:flex;align-items:center}.fl-kp{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:12px}.fl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px}.fl-grid .fl-tm{margin:0}`;
+  document.head.appendChild(st);
+})();
+</script></body>
 </html>

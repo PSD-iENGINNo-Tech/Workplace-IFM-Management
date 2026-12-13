@@ -6536,5 +6536,94 @@ var qrcode = function() {
   document.head.appendChild(st);
 })();
 </script>
-</body>
+<script>/* ═══ V3.9 · ทีมภาคสนาม: Check-in / เวลาทำงาน / สถานะ — ความปลอดภัยผู้ปฏิบัติงาน + งานที่ใช้เวลานานเกินไป (ใช้ร่วม Desktop + Mobile) ═══
+   ตารางใหม่ fieldLog (ซิงก์ Google Sheets + Excel) · 1 แถว = 1 ครั้งที่เข้าพื้นที่
+   ระดับ: ✅ ปกติ · 🟠 เกินเวลาที่กำหนด → หัวหน้างานโทรสอบถาม · 🔴 เกิน 2 เท่า / ไม่มีความเคลื่อนไหวเกิน 60 นาที → ไปตรวจพื้นที่ทันที · 🆘 ขอความช่วยเหลือ */
+(function () {
+  if (typeof SCH !== 'object') return;
+  const ROLE = { eng: ['🔧', 'ช่าง'], fac: ['🛠', 'ช่างอาคาร'], hk: ['🧹', 'แม่บ้าน'], sec: ['🛡', 'รปภ.'], gdn: ['🌿', 'คนสวน'], pest: ['🐜', 'ฉีดพ่นแมลง'], lin: ['🧺', 'Linen'] };
+  const EXP = { eng: 60, fac: 60, hk: 45, sec: 120, gdn: 120, pest: 60, lin: 30 };
+  const STS = { Working: ['🔨', 'กำลังปฏิบัติงาน', '#22C55E'], Waiting: ['📦', 'รออะไหล่ / รอผู้เกี่ยวข้อง', '#EAB308'], Break: ['☕', 'พัก', '#94A3B8'], Help: ['🆘', 'ขอความช่วยเหลือ', '#EF4444'], Done: ['✅', 'เสร็จ / Check-out', '#64748B'] };
+  const NOUPD = 60;   // ไม่มีการอัปเดตสถานะ / ไม่มีการติดต่อ เกินกี่นาที = วิกฤต
+  window.FL = { ROLE, EXP, STS, NOUPD };
+  SCH.fieldLog = { label: 'ทีมภาคสนาม · Check-in / เวลาทำงาน', pfx: 'FL', l4: 1, fields: [
+    { k: 'staff', l: 'ชื่อผู้ปฏิบัติงาน', t: 'text', req: 1 },
+    { k: 'service', l: 'หน้าที่', t: 'select', o: Object.keys(ROLE).map(k => [k, ROLE[k][1]]), req: 1, def: 'eng' },
+    { k: 'area', l: 'พื้นที่', t: 'text', req: 1 },
+    { k: 'task', l: 'งาน (เลข WR / งานประจำ)', t: 'text' },
+    { k: 'checkIn', l: 'เวลา Check-in', t: 'datetime', req: 1 },
+    { k: 'expMin', l: 'เวลาที่ควรใช้ (นาที)', t: 'number' },
+    { k: 'status', l: 'สถานะ', t: 'select', o: Object.keys(STS).map(k => [k, STS[k][1]]), def: 'Working' },
+    { k: 'lastUpdate', l: 'อัปเดต / ติดต่อล่าสุด', t: 'datetime' },
+    { k: 'checkOut', l: 'เวลา Check-out', t: 'datetime' },
+    { k: 'contactBy', l: 'ผู้สอบถาม / ติดตาม', t: 'text' },
+    { k: 'note', l: 'บันทึก', t: 'textarea' }] };
+  if (typeof ENT_SVC === 'object') ENT_SVC.fieldLog = '_m';
+  const pad = n => String(n).padStart(2, '0');
+  const nowL = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes()) };
+  const ms = v => { const t = Date.parse(v || ''); return isNaN(t) ? 0 : t };
+  const fmin = m => m < 60 ? m + ' นาที' : Math.floor(m / 60) + ' ชม. ' + pad(m % 60) + ' น.';
+  const hm = v => { const t = ms(v); if (!t) return '—'; const d = new Date(t); return pad(d.getHours()) + ':' + pad(d.getMinutes()) };
+  function flEval(r) {
+    const ci = ms(r.checkIn), end = r.status === 'Done' && ms(r.checkOut) ? ms(r.checkOut) : Date.now(), el = ci ? Math.max(0, Math.round((end - ci) / 6e4)) : 0, ex = +r.expMin || EXP[r.service] || 60;
+    const lu = Math.max(ms(r.lastUpdate), ci), idle = lu ? Math.round((Date.now() - lu) / 6e4) : 0, pct = Math.round(el / ex * 100);
+    let lv = 'ok', msg = 'อยู่ในเวลาที่กำหนด';
+    if (r.status === 'Done') { lv = 'done'; msg = 'เสร็จแล้ว ' + hm(r.checkOut) }
+    else if (r.status === 'Help') { lv = 'sos'; msg = '🆘 ขอความช่วยเหลือ — ไปที่พื้นที่ทันที' }
+    else if (el >= ex * 2 || (idle >= NOUPD && el > ex)) { lv = 'crit'; msg = idle >= NOUPD ? 'ไม่มีความเคลื่อนไหว ' + fmin(idle) + ' — ไปตรวจพื้นที่ทันที' : 'นานเกิน 2 เท่าของเวลาที่กำหนด — ไปตรวจพื้นที่' }
+    else if (el > ex) { lv = 'warn'; msg = 'เกินเวลาที่กำหนด ' + fmin(el - ex) + ' — โทรสอบถาม' }
+    else if (r.status === 'Waiting') { lv = 'wait'; msg = 'รออะไหล่ / รอผู้เกี่ยวข้อง' }
+    return { el, ex, pct, idle, lv, msg, col: { ok: '#22C55E', wait: '#EAB308', warn: '#F97316', crit: '#EF4444', sos: '#EF4444', done: '#64748B' }[lv] } }
+  window.flEval = flEval; window.flFmin = fmin; window.flHM = hm; window.flNow = nowL;
+  window.flRows = () => (D && D.fieldLog) || [];
+  window.flActive = () => flRows().filter(r => r.status !== 'Done');
+  window.flSave = function (r) { if (!D.fieldLog) D.fieldLog = []; if (!r.id) { r.id = typeof nextId === 'function' ? nextId('fieldLog') : 'FL-' + Date.now(); D.fieldLog.push(r) } r.updatedAt = new Date().toISOString(); save(); return r };
+  window.flSet = function (id, st, extra) { const r = flRows().find(x => x.id === id); if (!r) return; const u = typeof me === 'function' && me();
+    if (st) r.status = st; r.lastUpdate = nowL(); if (st === 'Done') r.checkOut = nowL();
+    if (extra === 'call') { r.contactBy = (u && (u.name || u.username)) || ''; r.note = ((r.note ? r.note + '\n' : '') + hm(r.lastUpdate) + ' สอบถามโดย ' + r.contactBy).slice(-800) }
+    else if (extra) r.note = ((r.note ? r.note + '\n' : '') + hm(r.lastUpdate) + ' ' + extra).slice(-800);
+    flSave(r); try { typeof render === 'function' && render() } catch (e) { }
+    toast(st === 'Done' ? '✅ Check-out แล้ว · ใช้เวลา ' + fmin(flEval(r).el) : extra === 'call' ? '📞 บันทึกการสอบถามแล้ว' : '✔ อัปเดตสถานะแล้ว') };
+  window.flCheckIn = function (o) { const r = Object.assign({ status: 'Working', checkIn: nowL(), lastUpdate: nowL() }, o); if (!r.expMin) r.expMin = EXP[r.service] || 60;
+    flRows().filter(x => x.status !== 'Done' && x.staff === r.staff).forEach(x => { x.status = 'Done'; x.checkOut = nowL(); x.note = ((x.note || '') + '\nCheck-out อัตโนมัติ (เข้าพื้นที่ใหม่)').trim() });
+    return flSave(r) };
+  /* แจ้งเตือนในแผงขวา / หน้าหลัก Mobile */
+  if (typeof alerts === 'function') { const _a = alerts; alerts = function () { const A = _a.apply(this, arguments);
+    try { flActive().map(r => [r, flEval(r)]).filter(([, e]) => e.lv === 'crit' || e.lv === 'sos' || e.lv === 'warn').sort((a, b) => ({ sos: 0, crit: 1, warn: 2 })[a[1].lv] - ({ sos: 0, crit: 1, warn: 2 })[b[1].lv]).reverse()
+      .forEach(([r, e]) => A.unshift({ lv: e.lv === 'warn' ? 'yellow' : 'red', svc: r.service, m: (e.lv === 'sos' ? '🆘 ' : e.lv === 'crit' ? '⚠ ' : '⏱ ') + (ROLE[r.service] || ['', ''])[1] + ' ' + r.staff + ' · ทำงาน ' + fmin(e.el) + ' (กำหนด ' + e.ex + ' น.)', s: r.area + ' · ' + e.msg, v: 'fieldlog', fl: r.id })) } catch (e) { }
+    return A } }
+})();
+</script><script>/* ═══ V3.9 · Mobile: Check-in / Check-out เข้าพื้นที่ + อัปเดตสถานะ + 🆘 ขอความช่วยเหลือ (หน้าหลัก) ═══ */
+(function () {
+  if (typeof flEval !== 'function' || typeof viewHome !== 'function') return;
+  const { ROLE, STS, EXP } = FL;
+  const myName = () => ((typeof me === 'function' && me()) || ST.user || {}).name || '';
+  const mySvc = () => { const s = (D.staff || []).find(x => x.name === myName()); return (s && ROLE[s.service] && s.service) || ({ tech: 'eng' })[(ST.user || {}).role] || 'eng' };
+  window.flMIn = function () { const a = (document.getElementById('flm-a') || {}).value, t = (document.getElementById('flm-t') || {}).value, x = +(document.getElementById('flm-x') || {}).value;
+    if (!a) { toast('เลือกพื้นที่ก่อน'); return } flCheckIn({ staff: myName(), service: mySvc(), area: a, task: t || 'งานประจำ', expMin: x || EXP[mySvc()] }); toast('📍 Check-in แล้ว · ' + a); render() };
+  window.flMSos = function (id) { if (!confirm('ส่งสัญญาณ 🆘 ขอความช่วยเหลือ ไปยังหัวหน้างาน?')) return; flSet(id, 'Help', '🆘 กดขอความช่วยเหลือจากมือถือ') };
+  function card() { const u = myName(); if (!u) return ''; const r = flActive().find(x => x.staff === u);
+    if (r) { const e = flEval(r), st = STS[r.status] || STS.Working;
+      return `<div class="blueprint pad flm" style="--fc:${e.col}"><div class="row" style="justify-content:space-between"><div><div class="kick">📍 กำลังอยู่ในพื้นที่</div><div style="font-weight:700;font-size:17px">${esc(r.area)}</div><div style="font-size:13px;color:var(--color-neutral-700)">${esc(r.task || '')}</div></div><div style="text-align:right"><div class="kick">ทำงานแล้ว</div><div class="flm-el">${flFmin(e.el)}</div><div style="font-size:12px">เข้า ${flHM(r.checkIn)} · กำหนด ${e.ex} น.</div></div></div>
+        <div class="flm-bar"><i style="width:${Math.min(100, e.pct)}%"></i></div>${e.lv !== 'ok' ? `<div style="font-size:13px;font-weight:700;color:var(--fc)">${esc(e.msg)}</div>` : ''}
+        <div style="font-size:13px">สถานะ: <b style="color:${st[2]}">${st[0]} ${st[1]}</b></div>
+        <div class="flm-st">${['Working', 'Waiting', 'Break'].map(k => `<button class="btn btn-sm ${r.status === k ? 'on' : ''}" onclick="flSet('${esc(r.id)}','${k}')">${STS[k][0]} ${STS[k][1].split(' /')[0]}</button>`).join('')}</div>
+        <div class="flm-st"><button class="btn flm-sos" onclick="flMSos('${esc(r.id)}')">🆘 ขอความช่วยเหลือ</button><button class="btn btn-primary" onclick="if(confirm('Check-out ออกจากพื้นที่?'))flSet('${esc(r.id)}','Done')">✅ Check-out</button></div>
+        <div style="font-size:11.5px;color:var(--color-neutral-700)">กดปุ่มสถานะเมื่อมีความคืบหน้า — ถ้าไม่มีความเคลื่อนไหวเกิน ${FL.NOUPD} นาทีหลังเกินเวลา หัวหน้างานจะได้รับแจ้งเตือนให้ตรวจสอบ</div></div>` }
+    const A = (D.areas || []).map(a => a.name), my = (D.tickets || []).filter(t => t.assignee === u && !/Completed|Closed|Cancelled/.test(t.status));
+    return `<div class="blueprint pad flm"><div class="kick">📍 Check-in เข้าพื้นที่ปฏิบัติงาน</div>
+      <select class="fc" id="flm-a"><option value="">— เลือกพื้นที่ —</option>${A.map(a => `<option>${esc(a)}</option>`).join('')}</select>
+      <select class="fc" id="flm-t" onchange="const t=(D.tickets||[]).find(x=>this.value.indexOf(x.id)===0);if(t){const a=document.getElementById('flm-a');a.value=t.area||a.value}"><option value="งานประจำ">งานประจำ / ตรวจรอบ</option>${my.map(t => `<option>${esc(t.id)} · ${esc(String(t.desc || '').slice(0, 40))}</option>`).join('')}</select>
+      <div class="row" style="gap:8px"><label style="font-size:13px;white-space:nowrap">เวลาที่ควรใช้ (นาที)</label><input class="fc" id="flm-x" type="number" min="5" step="5" value="${EXP[mySvc()] || 60}" style="max-width:110px"></div>
+      <button class="btn btn-primary" onclick="flMIn()">📍 Check-in</button></div>` }
+  const _h = viewHome; viewHome = function () { const h = _h.apply(this, arguments); let c = ''; try { c = card() } catch (e) { }
+    const k = h.indexOf('<div><h2'); return k > 0 ? h.slice(0, k) + c + h.slice(k) : h.replace('<div class="stack">', '<div class="stack">' + c) };
+  setInterval(() => { if (typeof ST === 'object' && ST.tab === 'home' && document.querySelector('.flm-el')) try { render() } catch (e) { } }, 60000);
+  const st = document.createElement('style');
+  st.textContent = `.flm{display:flex;flex-direction:column;gap:9px;border-left:5px solid var(--fc,var(--orange))}.flm-el{font-family:var(--font-heading);font-size:22px;font-weight:700;color:var(--fc)}
+  .flm-bar{height:7px;border-radius:9px;background:color-mix(in srgb,var(--fc) 18%,transparent);overflow:hidden}.flm-bar>i{display:block;height:100%;background:var(--fc)}
+  .flm-st{display:flex;gap:6px;flex-wrap:wrap}.flm-st .btn{flex:1}.flm-st .btn.on{outline:2px solid var(--fc)}.flm-sos{background:#EF4444!important;color:#fff!important;border-color:#EF4444!important;font-weight:700}`;
+  document.head.appendChild(st);
+})();
+</script></body>
 </html>
