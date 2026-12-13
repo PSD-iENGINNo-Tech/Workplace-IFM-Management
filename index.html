@@ -1879,7 +1879,7 @@ const SYNC={busy:false,pulling:false,t:null,status:'off',msg:'',last:null,again:
 const SYNC_CFG_KEYS=['_v','site','created','hist','svcOff','targetOv','modCfg','bldg','siteInfo'];
 const SYNC_ENTS=()=>Object.keys(SCH).filter(k=>Array.isArray(D[k]));
 /* ── ค่าคงที่ของระบบ (แก้ที่นี่ที่เดียว) ── */
-const IFM_GAS_URL='https://script.google.com/macros/s/AKfycbyPneBtbzqOq65ycdxK2Gqz8snvcKaz2WTvtSz3OQ6guSWuZ0RkHsbPjWT9lrhJ2J2G/exec';   // ← ใส่ Web App URL (…/exec) ของ Apps Script บัญชีบริษัท · ใส่แล้วผู้ใช้ไม่ต้องกรอก URL เอง และเปลี่ยนผ่านลิงก์ไม่ได้
+const IFM_GAS_URL='';   // ← ใส่ Web App URL (…/exec) ของ Apps Script บัญชีบริษัท · ใส่แล้วผู้ใช้ไม่ต้องกรอก URL เอง และเปลี่ยนผ่านลิงก์ไม่ได้
 const VRF_URL='https://psd-ienginno-tech.github.io/SLS-VRF-Plant-Management/';
 /* ปุ่ม 3D VRF: ขอบัตรผ่าน (60 วินาที ใช้ครั้งเดียว) → เปิด VRF แท็บใหม่โดยไม่ต้องขอ OTP ซ้ำ · ขอไม่ได้ = เปิดหน้า login ปกติ */
 async function openVRF(ev){if(ev&&ev.preventDefault)ev.preventDefault();const w=window.open('about:blank','_blank');let url=VRF_URL;
@@ -8867,6 +8867,49 @@ var qrcode = function() {
       const hit = P.some(q => r.x0 < q.x1 + 3 && r.x1 > q.x0 - 3 && r.y0 < q.y1 + 2 && r.y1 > q.y0 - 2); r.s.visible = !hit; if (!hit) P.push(r) });
   }
   requestAnimationFrame(tick);
+})();
+</script><script>/* ═══ V3.8 · หน้า 3D: ปุ่ม 3D-VRF / eNGINNo-QSHE ขวาบน · การ์ดเมนูซ้ายแบบเด้ง (ขอบสีด้านบน) · ชี้เมาส์ = Module ย่อยเด้งออกมาให้กดเข้า ═══ */
+(function () {
+  if (typeof wpfTop !== 'function' || !VIEWS.front) return;
+  const QSHE = 'https://ienginnotech-tech.github.io/PSD_eNGINNo-QSHE-MANAGEMENT-V1.0/';
+  window.openQSHE = function (e) { if (e && e.preventDefault) e.preventDefault(); const w = window.open(QSHE, '_blank', 'noopener'); if (!w) location.href = QSHE; return false };
+  const _t0 = wpfTop; wpfTop = function () { const h = _t0.apply(this, arguments);
+    const b = `<button class="wpf-b nx-app nx-vrf" onclick="openVRF(event)" title="เปิดโปรแกรม 3D-VRF SLS (ไม่ต้อง login ซ้ำ)">🧊 3D-VRF</button><button class="wpf-b nx-app nx-qs" onclick="openQSHE(event)" title="เปิด eNGINNo-QSHE (Quality & Risk)">🛡 eNGINNo-QSHE</button>`;
+    return h.replace('<span class="wpf-mode', b + '<span class="wpf-mode') };
+  /* ── แผงขวา: รายการเป็นการ์ดขอบสี (สีตามระดับ/ความสำคัญ) · ชี้เมาส์ = ลอยขึ้น + แสดงข้อความเต็ม ── */
+  if (typeof wpfSide === 'function') { const _s = wpfSide; wpfSide = function () { const h = _s.apply(this, arguments);
+    return h.split('<div class="wpf-row"').map((c, i) => { if (!i) return c; const m = /class="wpf-(?:dot|pr)"[^>]*?background:\s*(#[0-9A-Fa-f]{3,8}|[a-z]+)/.exec(c) || /background:\s*(#[0-9A-Fa-f]{3,8})/.exec(c);
+      return ' style="--kc:' + (m ? m[1] : '#94A3B8') + '"' + c }).join('<div class="wpf-row"') } }
+  /* ── Module ย่อยเด้งออกมาเมื่อชี้เมาส์ ── */
+  let fly = null, tmr = 0, cur = null;
+  const hide = () => { clearTimeout(tmr); tmr = setTimeout(() => { if (fly) fly.classList.remove('on'); cur = null }, 260) };
+  function show(sec) {
+    clearTimeout(tmr); const L = sec.querySelector(':scope > .wpf-slist'), sh = sec.querySelector(':scope > .wpf-sh'); if (!L || !sh || !L.children.length) return;
+    if (!fly) { fly = document.createElement('div'); fly.id = 'acc-fly'; document.body.appendChild(fly);
+      fly.addEventListener('mouseenter', () => clearTimeout(tmr)); fly.addEventListener('mouseleave', hide);
+      fly.addEventListener('click', e => { if (e.target.closest('button,a,[onclick]')) setTimeout(() => { fly.classList.remove('on'); cur = null }, 30) }) }
+    if (cur !== sec) { cur = sec; const t = (sh.childNodes[0] && sh.textContent.replace(/[▸▾].*$/, '')) || ''; const tt = sh.cloneNode(true); tt.querySelectorAll('.acc-ns,.acc-cv').forEach(x => x.remove());
+      fly.style.setProperty('--kc', getComputedStyle(sh).getPropertyValue('--kc') || 'var(--accent)');
+      fly.innerHTML = `<div class="fly-h">${tt.innerHTML}<small>เลือก Module ที่ต้องการเข้า</small></div><div class="fly-b">${L.innerHTML}</div>` }
+    const r = sh.getBoundingClientRect(), al = sec.closest('aside').getBoundingClientRect(); fly.style.left = (al.right + 8) + 'px';
+    fly.classList.add('on'); const fh = fly.offsetHeight; fly.style.top = Math.max(8, Math.min(r.top - 6, innerHeight - fh - 8)) + 'px' }
+  document.addEventListener('mouseover', e => { const sh = e.target.closest && e.target.closest('aside.wpf-left > .acc > .wpf-sh'); if (sh) show(sh.parentElement) });
+  document.addEventListener('mouseout', e => { const sh = e.target.closest && e.target.closest('aside.wpf-left > .acc > .wpf-sh'); if (sh && !(e.relatedTarget && (sh.contains(e.relatedTarget) || (fly && fly.contains(e.relatedTarget))))) hide() });
+  document.addEventListener('scroll', () => { if (fly) fly.classList.remove('on'); cur = null }, true);
+  const _h = window.hashchange; window.addEventListener('hashchange', () => { if (fly) fly.classList.remove('on'); cur = null });
+  const st = document.createElement('style');
+  st.textContent = `.nx-app{font-weight:800}.nx-vrf{border:2px solid #06B6D4;color:#0891B2}.nx-vrf:hover{background:#06B6D4;color:#fff;border-color:#06B6D4}.nx-qs{border:2px solid #8B5CF6;color:#7C3AED}.nx-qs:hover{background:#8B5CF6;color:#fff;border-color:#8B5CF6}
+  aside.wpf-left>.acc[data-k=sb]{--kc:#22C55E}aside.wpf-left>.acc[data-k=rel]{--kc:#F97316}aside.wpf-left>.acc[data-k=pdx]{--kc:#A855F7}aside.wpf-left>.acc[data-k=hd]{--kc:#3B82F6}aside.wpf-left>.acc[data-k=rpt]{--kc:#EF4444}
+  aside.wpf-left>.acc>.wpf-sh{background:var(--card,var(--bg2))!important;border:1px solid var(--border)!important;border-top:3px solid var(--kc)!important;border-radius:12px!important;margin:5px 9px!important;box-shadow:0 2px 6px rgba(15,23,42,.08);transition:transform .15s,box-shadow .15s,border-color .15s!important}
+  aside.wpf-left>.acc>.wpf-sh:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(15,23,42,.16);border-color:var(--kc)!important}
+  aside.wpf-left>.acc.acc-open>.wpf-sh{background:color-mix(in srgb,var(--kc) 8%,var(--card,var(--bg2)))!important;border-color:var(--kc)!important}
+  #acc-fly{position:fixed;z-index:9000;width:300px;max-height:72vh;overflow:auto;background:var(--card,var(--bg2));color:var(--text);border:1px solid var(--border);border-top:3px solid var(--kc);border-radius:12px;box-shadow:0 14px 34px rgba(15,23,42,.28);padding:8px;opacity:0;transform:translateX(-8px) scale(.98);pointer-events:none;transition:opacity .16s,transform .16s}
+  #acc-fly.on{opacity:1;transform:none;pointer-events:auto}#acc-fly .fly-h{font-weight:800;font-size:13px;padding:4px 6px 8px;display:flex;flex-direction:column;gap:2px;border-bottom:1px solid var(--border);margin-bottom:6px}#acc-fly .fly-h small{font-weight:500;font-size:11px;color:var(--text3)}
+  #acc-fly .fly-b>*{width:100%}#acc-fly .wpf-sys,#acc-fly .wpf-svc,#acc-fly button{transition:transform .12s}#acc-fly .wpf-sys:hover,#acc-fly .wpf-svc:hover{transform:translateX(3px)}`;
+  st.textContent += `aside.wpf-side .wpf-row{background:var(--card,var(--bg2));border:1px solid var(--border);border-top:3px solid var(--kc,#94A3B8);border-radius:12px;margin:0 2px 9px;box-shadow:0 2px 6px rgba(15,23,42,.08);transition:transform .15s,box-shadow .15s,border-color .15s}
+  aside.wpf-side .wpf-row:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(15,23,42,.16);border-color:var(--kc,#F97316);background:color-mix(in srgb,var(--kc,#F97316) 6%,var(--card,var(--bg2)))}
+  aside.wpf-side .wpf-row:hover .wpf-r1 b{white-space:normal;overflow:visible}aside.wpf-side .wpf-list{padding-top:8px}`;
+  document.head.appendChild(st);
 })();
 </script>
 <script>/* ═══════════════ V2.4 · Security & Audit (Admin เท่านั้น · desktop) ═══════════════
